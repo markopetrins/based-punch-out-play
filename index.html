@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070823">
+<title>Based Punch Out!!</title>
+<link rel="icon" href="./assets/glove.svg">
+<link rel="preload" as="image" href="./assets/title.webp">
+<link rel="preload" as="font" type="font/woff2" href="./assets/fonts/display.woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="game">
+<div class="background"></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main id="main"></main>
+<nav id="tools" aria-label="Game settings"></nav>
+<div id="announcer" role="status" class="sr"></div>
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
