@@ -96,11 +96,11 @@ function locker(){
     ${btn('save','Save fighter','check','gold')}</div></div></section>`);
 }
 function guide(){
-  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Star punch at full power'],['Esc','Pause or resume']];
+  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Copium punch at full meter'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
     <p>Gloves up? Punch the body. Gloves low? Aim for the head. Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
-    <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full star meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
+    <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full Copium meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
 let sceneTimer;
 function intro(){
@@ -128,9 +128,9 @@ function fight(){
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
   page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(roster[rank].name,'rival')}</div>
-    <button class="power" data-go="power" aria-label="Star punch"><span>★</span><span id="meter">${'<i></i>'.repeat(6)}</span><strong id="powertext"></strong></button>
+    <button class="power" data-go="power" aria-label="Copium meter. Throw a Copium punch when full"><img src="./assets/copium.png" alt="" width="72" height="68"><span class="copiumBody"><small>Copium</small><span id="meter">${'<i></i>'.repeat(6)}</span></span><strong id="powertext"></strong></button>
     <div id="banner" role="status"></div>
-    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK / BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
+    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK / BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> COPIUM</span></div>
     <div class="touchTips"><span>Tap to punch</span><span>↑ Head</span><span>↔ Slip</span><span>Hold to guard</span></div>
     ${roster[rank].dialogue?`<aside id="argument" hidden>
       <div role="status" aria-atomic="true"><em id="speaker"></em><p id="line"></p></div>
@@ -149,7 +149,7 @@ function hud(){
     put('#'+side+'kd','KD '+(side==='hp'?b.kd:b.downs));
   }
   [...$('#meter').children].forEach((e,i)=>e.classList.toggle('charged',i<b.charge));
-  put('#powertext',b.charge===6?'READY':'');
+  put('#powertext',b.charge===6?'MAX COPIUM':'');
   let message='',sub='',type=b.state;
   if(b.state==='bell')message=b.left>.55?'READY':'FIGHT!';
   if(b.state==='wind'){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
@@ -161,7 +161,7 @@ function hud(){
     message=b.evaded?'LOOKED AWAY':'SYMPATHY';
     sub=b.evaded?'Safe':'−'+b.foe.damage+' HP';
   }
-  if(b.opening==='both'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Star punch ready':'Punch now'}
+  if(b.opening==='both'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Copium punch ready':'Punch now'}
   if(b.state==='guard'||b.state==='recover'){
     const touch=matchMedia('(pointer:coarse),(max-width:850px)').matches;
     if(b.opening){
