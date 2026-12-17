@@ -54,9 +54,12 @@ export function fighterMotion(b,still=false){
  const load=key(swing,power?[0,0,4,1,9,0]:[0,0,2,.44,5,0]);
  const slip=b.slip,duck=b.crouch;
  const stagger=b.hurt>0&&!b.blocked;
+ // Distinct left/right frames for the full swing — not only the contact pose.
+ // Body: 6 left, 7 right. Head: 9 left, 103 right.
  const punch=b.high?(left?9:103):left?6:7;
  const lowBlock=b.parry>0&&!b.blockHigh&&['guard','recover'].includes(b.state);
- const target=[a.x+(left?-3:2),a.y-(b.high?32:lowBlock?7:12)];
+ // Cross (right) aims further across the body; jab stays tighter to the center line.
+ const target=[a.x+(left?-3:4),a.y-(b.high?32:lowBlock?7:12)];
  const incoming=[-10+sign*4,b.low?97:71];
  let hx=-20+slip*24+Math.abs(slip)*15,hy=112-beat+duck*16+Math.abs(slip)*5;
  h.id=!still&&tick%84>=74?102:0;h.step=round(slip*3);
@@ -69,7 +72,12 @@ export function fighterMotion(b,still=false){
    const reach=h.force;
    hx+=(target[0]-gx-hx)*reach-2*load;
    hy+=(target[1]-gy-hy)*reach+4*load;
-   h.id=reach>=.8?punch:reach>.15?8:5;
+   // Show the correct arm as soon as the punch is clearly underway.
+   // Previously both arms shared frame 8 for most of the swing, so the cross
+   // looked identical to a right-hand jab until the final contact frame.
+   if(reach>=.55)h.id=punch;
+   else if(reach>.12)h.id=left?(b.high?9:6):(b.high?103:7);
+   else h.id=5;
  }else if(Math.abs(slip)>.20){
    h.id=slip<0?1:2;
  }else if(duck>.18)h.id=3;
