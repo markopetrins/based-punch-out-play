@@ -1,5 +1,4 @@
 // A storyboard beat is [sprite pose, speaker, caption]. All dialogue is fictional.
-// Art IDs are preserved from the original 11-fighter sheet (Canelo was id 6).
 export const roster = [
  ['Ryan Garcia','Speedster','Lightning Flurry','LRlRL',.92,10,1,[
   [0,'Ringside','The opening bell is still uploading. Ryan has already thrown three punches.'],
@@ -25,6 +24,10 @@ export const roster = [
   [0,'Ringside','Manny\u2019s corner wheels in a karaoke machine.'],
   [6,'Pacquiao','Pick a song. I\u2019ll take the high notes.'],
   [7,'Your corner','You\u2019re on percussion. Try to dodge the beat.']],5],
+ ['Canelo Alvarez','Pound for Pound','Iron Knockout','rLl+Rr+L',.63,14,2,[
+  [0,'Ringside','Canelo has requested a body-shot special. The audience obliges.'],
+  [0,'Canelo','How do you like your ribs?'],
+  [7,'Your corner','Keep the elbows in. He\u2019s hunting the body.']],6],
  ['Clavicular','The Genetic Freak','Super Mog','F+RlfrL',.68,12,2,[
   [0,'Ringside','Clavicular has called a timeout to adjust the overhead lighting.'],
   [6,'Clavicular','Two degrees to the left. Now my jaw has home-field advantage.'],
