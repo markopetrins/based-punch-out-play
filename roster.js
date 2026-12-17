@@ -10,21 +10,21 @@ export const roster = [
   [0,'Strickland','Real quick, before we start, I have a couple of thoughts.'],
   [2,'Timekeeper','That was the longest three minutes of my life. Round one starts now.']],1],
  ['Floyd Mayweather','The Defensive King','Check Hook Blitz','RrL+Rr',.76,11,1,[
-  [0,'Ringside','Tonight’s purse includes a small fee for every punch that misses.'],
+  [0,'Ringside','Tonight\u2019s purse includes a small fee for every punch that misses.'],
   [6,'Mayweather','I take cash, card, and desperate swings.'],
   [1,'Your corner','Aim carefully. We parked in a paid lot.']],2],
  ['Rocky Balboa','The Italian Stallion','Stallion Bolt','LrRL+lR',.75,11,2,[
   [0,'Ringside','Rocky took the stairs to the arena. The arena is on the ground floor.'],
   [6,'Balboa','So I went back up. Felt wrong to waste a good staircase.'],
-  [7,'Your corner','He’s on his third training montage. Finish this before the fourth.']],3],
+  [7,'Your corner','He\u2019s on his third training montage. Finish this before the fourth.']],3],
  ['Jake Paul','The Problem Child','West Coast Overhand','rR+LlR',.70,13,2,[
   [6,'Ringside','A contract slides under the ropes. It has a thumbnail and a shocked face.'],
-  [1,'Paul','Before we touch gloves, this round is sponsored by…'],
-  [7,'Referee','I’m skipping this ad in five. Four. Three.']],4],
+  [1,'Paul','Before we touch gloves, this round is sponsored by\u2026'],
+  [7,'Referee','I\u2019m skipping this ad in five. Four. Three.']],4],
  ['Manny Pacquiao','The Southpaw Legend','Lightning Flurry','l+Rr+LLr',.64,11,2,[
-  [0,'Ringside','Manny’s corner wheels in a karaoke machine.'],
-  [6,'Pacquiao','Pick a song. I’ll take the high notes.'],
-  [7,'Your corner','You’re on percussion. Try to dodge the beat.']],5],
+  [0,'Ringside','Manny\u2019s corner wheels in a karaoke machine.'],
+  [6,'Pacquiao','Pick a song. I\u2019ll take the high notes.'],
+  [7,'Your corner','You\u2019re on percussion. Try to dodge the beat.']],5],
  ['Clavicular','The Genetic Freak','Super Mog','F+RlfrL',.68,12,2,[
   [0,'Ringside','Clavicular has called a timeout to adjust the overhead lighting.'],
   [6,'Clavicular','Two degrees to the left. Now my jaw has home-field advantage.'],
@@ -35,11 +35,10 @@ export const roster = [
   [7,'Your corner','Watch the smoke ring. Slip when he exhales.']],8],
  ['Nick Fuentes','The Rookie Agitator','Pepper Spray','fL+r+LRFl',.58,13,3,[
   [6,'Ringside','The referee has confiscated three microphones. He missed a pocket.'],
-  [6,'Fuentes','Show me where the rules say I can’t bring seasoning.'],
-  [7,'Referee','That’s pepper spray! Who signed off on this equipment check?']],9],
+  [6,'Fuentes','Show me where the rules say I can\u2019t bring seasoning.'],
+  [7,'Referee','That\u2019s pepper spray! Who signed off on this equipment check?']],9],
  ['Sneako','The Speedy Rookie','Prayer Mat Sweep','F+R+lr+Lf+L+R',.55,15,3,[
   [6,'Ringside','Sneako steps into the ring in a white perahan tunban, carrying a rolled prayer mat.'],
   [6,'Sneako','Get the wide angle. I need the whole swing in the shot.'],
-  [7,'Your corner','Watch the fringe. If he rolls his shoulder, get out of the way.']]
-],10]
+  [7,'Your corner','Watch the fringe. If he rolls his shoulder, get out of the way.']],10]
 ].map(([name,title,special,pattern,wind,damage,lives,story,id])=>({id,name,title,special,pattern,wind,damage,lives,story}));
