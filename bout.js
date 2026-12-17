@@ -1,4 +1,4 @@
-import {expertStart} from './roster.js?v=0.9.0';
+import {expertStart} from './roster.js?v=0.9.1';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 export class Bout {
   constructor(foe, event=()=>{}) {
