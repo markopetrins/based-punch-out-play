@@ -22,7 +22,6 @@ export class Bout {
   }
   get signature(){return this.foe.id>=7&&this.special&&(this.state==='wind'||this.state==='strike')}
   get chained(){return this.foe.pattern[this.pattern]==='+'}
-  defending(){return this.keys.has('block')}
   press(key){
     if(this.keys.has(key))return;
     this.keys.add(key);
@@ -60,38 +59,46 @@ export class Bout {
     this.parry=0;this.rival=Math.max(0,this.rival-damage);
     this.hit=this.hitTime=power?.36:.18;
     this.impactSide=this.arm==='jab'?1:-1; this.lastHigh=this.high;
-    this.charge=Math.min(6,this.charge+(power?0:1));
-    this.emit(power?'smash':'hit',damage);
+    this.freeze=power?6/60:2/60;
+    if(!power)this.charge=Math.min(6,this.charge+1);
+    this.emit(power?'smash':'punch',damage);
     if(!this.rival)this.fall(false);
   }
-  guard(wait){
-    this.pattern=0; this.moves++; this.chipped=false;
-    this.start('guard',wait);
-  }
-  wind(){
-    const step=this.foe.pattern[this.pattern];
-    this.special=step==='F'||step==='f';
-    this.low=step==='L'||step==='R'||step==='F';
-    this.fromLeft=step==='L'||step==='l'||(this.special&&this.pattern%2===0);
-    this.feint=this.moves>2&&this.pattern===0&&this.elapsed%7<1;
-    this.start('wind',this.foe.wind*(this.special?.78:1));
-    this.emit('warn');
-  }
-  fall(player){
-    if(player){this.kd++;this.taps=0;this.start('floor',5);}
-    else {this.downs++;this.start('knockdown',5);}
-    this.emit(player?'down':'drop');
+  fall(us){
+    this.hit=this.hurt=0;this.pending=false;
+    if(us)this.swing=0;
+    this.taps=0;
+    if(us){this.kd++;this.charge=0}else this.downs++;
+    this.start(us?'floor':'knockdown',5);
+    this.emit('down');
   }
   end(win,reason){
-    this.win=win; this.reason=reason; this.start('end',99);
-    this.emit(win?'victory':'defeat');
+    this.win=win;this.reason=reason;this.start('end',0);this.emit(win?'victory':'loss');
+  }
+  guard(t){
+    this.start('guard',t);this.chipped=false;this.parry=0;this.chain=0;
+  }
+  wind(){
+    if(this.pattern>=this.foe.pattern.length)this.pattern=0;
+    const move=this.foe.pattern[this.pattern++];
+    this.fromLeft='LlF'.includes(move);
+    this.low='lr'.includes(move);
+    this.feint=move.toLowerCase()==='f';
+    this.special=++this.moves%3===2||this.feint;
+    let wind=this.foe.wind+(this.feint?.31:0);
+    if(this.foe.id===3&&this.downs)wind-=.12;
+    if(this.foe.id===8&&!this.fromLeft)wind+=.21;
+    if(this.foe.id===9&&this.pattern%2)wind+=.14;
+    if(this.foe.id>=7&&this.special)wind+=.36;
+    this.start('wind',wind);
+    this.emit('warn');
   }
   strike(){
-    this.start('strike',this.special?.28:.18);
-    const free=this.hurt<=0&&this.swing<=0&&this.state!=='floor';
+    this.start('strike',this.foe.id>=7&&this.special?.34:.23);
+    const free=this.swing<=0;
     this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
       (!this.low&&this.keys.has('duck')));
-    if(this.evaded){this.emit('slip');return}
+    if(this.evaded){this.emit('miss');return}
     const blocked=free&&this.keys.has('block');
     const damage=blocked?3:this.foe.damage+(this.special?6:0);
     this.hp=Math.max(0,this.hp-damage);
@@ -107,7 +114,7 @@ export class Bout {
     if(this.freeze>1e-6){this.freeze-=dt;return}
     this.rise=Math.max(0,this.rise-dt);
     this.parry=Math.max(0,this.parry-dt);
-    this.blockDepth+=(Number(this.defending()||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
+    this.blockDepth+=(Number(this.keys.has('block')||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
     this.elapsed+=dt;
     this.left-=dt;
     const onMat=this.state==='floor'||this.state==='knockdown';

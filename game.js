@@ -1,6 +1,6 @@
-import {storyFrame} from './motion.js?v=0.5.1';
-import {roster} from './roster.js?v=0.5.1';
-import {Bout} from './bout.js?v=0.5.1';
+import {storyFrame} from './motion.js?v=0.4.0';
+import {roster} from './roster.js?v=0.4.0';
+import {Bout} from './bout.js?v=0.4.0';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.4.0';
 import {sound,audioOn,filmSound} from './audio.js?v=0.5.0';
 import {endings,clock} from './endings.js?v=0.5.0';
@@ -94,11 +94,11 @@ function locker(){
     ${btn('save','Save fighter','check','gold')}</div></div></section>`);
 }
 function guide(){
-  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Block and duck head shots'],['L','Star punch at full power'],['Esc','Pause or resume']];
+  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck a head shot'],['Space','Block for reduced damage'],['L','Star punch at full power'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
     <p>Gloves up? Punch the body. Gloves low? Aim for the head. Slip in the final indicated direction. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
-    <p>On touch screens, use the redesigned pad: defense on the left, punches on the right. Hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
+    <p>On touch screens, the on-screen pad mirrors these keys. Hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
 let sceneTimer;
 function intro(){
@@ -117,7 +117,7 @@ function intro(){
     sceneTimer=requestAnimationFrame(animate);
   }
 }
-const buttons=[['left','Slip L'],['duck','Defend'],['right','Slip R'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
+const buttons=[['left','Left'],['duck','Duck'],['right','Right'],['block','Block'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
 function fight(){
   const f=roster[rank];
   preloadFilm(f.id);
@@ -127,15 +127,11 @@ function fight(){
     if(kind==='victory'){profile.wins=Math.max(profile.wins,rank+1);save()}
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
-  const btnClass=k=>k==='power'?'star':k==='jab'||k==='cross'?'punch':k==='high'?'high':'';
   page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(f.name,'rival')}</div>
     <div class="power"><span>★</span><div id="meter">${'<i></i>'.repeat(6)}</div><strong id="powertext"></strong></div>
     <div id="banner" role="status"></div>
-    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DEFEND</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
-    <div class="pad">
-      <div class="pad-def">${buttons.slice(0,3).map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
-      <div class="pad-off">${buttons.slice(3).map(([k,t])=>`<button data-key="${k}" class="${btnClass(k)}">${t}</button>`).join('')}</div>
-    </div>
+    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK</span><span><kbd>SPACE</kbd> BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
+    <div class="pad">${buttons.map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
     <div id="overlay"></div>`);
   hud();
 }
@@ -253,7 +249,7 @@ function act(el){
 }
 document.addEventListener('click',e=>act(e.target.closest('[data-go]')));
 document.addEventListener('fullscreenchange',tools);
-const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'duck',ArrowDown:'duck',KeyW:'high',ArrowUp:'high',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
+const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'duck',ArrowDown:'duck',KeyW:'high',ArrowUp:'high',Space:'block',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){
     if(e.key==='Enter')act($('[data-go="save"]'));
