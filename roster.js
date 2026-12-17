@@ -27,7 +27,7 @@ export const roster = [
  ['Clavicular','The Genetic Freak','Super Mog','F+RlfrL',.68,12,2,[
   [0,'Ringside','Clavicular has called a timeout to adjust the overhead lighting.'],
   [6,'Clavicular','Two degrees to the left. Now my jaw has home-field advantage.'],
-  [7,'Your corner','He keeps checking himself in the trophy. Watch for the switch.']]],
+  [7,'Your corner','He keeps checking himself in the trophy. Trust the slip cue when he fakes.']]],
  ['Andrew Tate','Top G','Cigar Puff','l+RFfR+Lr',.62,14,2,[
   [6,'Ringside','Tate has changed into a smoking robe. The fire marshal is warming up.'],
   [6,'Tate','The cigar is complimentary. Clean air is in the premium tier.'],

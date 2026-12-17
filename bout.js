@@ -1,4 +1,4 @@
-import {expertStart} from './roster.js?v=0.7.0';
+import {expertStart} from './roster.js?v=0.7.1';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 export class Bout {
   constructor(foe, event=()=>{}) {
@@ -83,17 +83,23 @@ export class Bout {
   wind(){
     if(this.pattern>=this.foe.pattern.length)this.pattern=0;
     const move=this.foe.pattern[this.pattern++];
-    this.fromLeft='LlF'.includes(move);
+    const previousSide=this.fromLeft;
+    const startsLeft='LlF'.includes(move);
     this.low='lr'.includes(move);
     this.feint=move.toLowerCase()==='f';
+    // A feint only fakes the opening lean. Commit the contact side before
+    // the first warning so the HUD and hit test always agree.
+    this.fromLeft=this.feint?!startsLeft:startsLeft;
     this.special=++this.moves%3===2||this.feint;
     let wind=this.foe.wind+(this.feint?.31:0);
     if(this.foe.id===3&&this.downs)wind-=.12;
-    if(this.foe.id===7&&!this.fromLeft)wind+=.21;
+    if(this.foe.id===7&&!startsLeft)wind+=.21;
     if(this.foe.id===8&&this.pattern%2)wind+=.14;
-    // Reserve enough time to read the prop and the final feint.
+    // Reserve enough time to read the prop.
     if(this.foe.id>=expertStart&&this.special)wind+=.36;
     if(this.foe.id===3&&this.special)wind+=.42;
+    // A new punch in a combo can switch sides. Allow time to reverse.
+    if(this.state==='strike'&&this.fromLeft!==previousSide)wind=Math.max(.8,wind);
     this.start('wind',wind);
     this.emit('warn');
   }
@@ -143,9 +149,6 @@ export class Bout {
     this.slip+=(target-this.slip)*(1-Math.exp(-dt*19));
     this.crouch+=(Number(motion&&this.keys.has('defend')&&!(this.low&&['wind','strike'].includes(this.state)))-this.crouch)*(1-Math.exp(-dt*22));
     if(!onMat&&this.pending&&this.swingTime-this.swing+1e-6>=(this.arm==='power'?10:5)/60)this.land();
-    if(this.state==='wind'&&this.feint&&this.left<this.foe.wind*.77){
-      this.fromLeft=!this.fromLeft;this.feint=false;this.emit('warn');
-    }
     if(this.state==='floor'){
       if(this.kd>=3&&this.left<=3.6)return this.end(false,'TKO');
       if(this.kd<3&&this.left<=3.9&&this.taps>=this.kd*5){

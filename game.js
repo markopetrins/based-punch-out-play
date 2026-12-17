@@ -1,8 +1,8 @@
-import {gestures} from './gestures.js?v=0.7.0';
-import {storyFrame} from './motion.js?v=0.7.0';
-import {roster,careerWins,expertStart} from './roster.js?v=0.7.0';
-import {Bout} from './bout.js?v=0.7.0';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.7.0';
+import {gestures} from './gestures.js?v=0.7.1';
+import {storyFrame} from './motion.js?v=0.7.1';
+import {roster,careerWins,expertStart} from './roster.js?v=0.7.1';
+import {Bout} from './bout.js?v=0.7.1';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.7.1';
 import {sound,audioOn,filmSound} from './audio.js?v=0.7.0';
 import {endings,clock} from './endings.js?v=0.7.0';
 import {preloadFilm,drawFilm} from './film.js?v=0.7.0';
@@ -94,7 +94,7 @@ function locker(){
 function guide(){
   const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Star punch at full power'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
-    <p>Gloves up? Punch the body. Gloves low? Aim for the head. Slip in the final indicated direction. On <b>COUNTER</b>, alternate hands.</p>
+    <p>Gloves up? Punch the body. Gloves low? Aim for the head. Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
     <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full star meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
@@ -144,7 +144,11 @@ function hud(){
   put('#powertext',b.charge===6?'READY':'');
   let message='',sub='',type=b.state;
   if(b.state==='bell')message=b.left>.55?'READY':'FIGHT!';
-  if(b.state==='wind'||b.state==='strike'&&b.signature){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
+  if(b.state==='wind'){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
+  if(b.state==='strike'&&b.signature){
+    message=b.evaded?'DODGED':b.blocked?'BLOCKED':'HIT';
+    sub=b.foe.special;
+  }
   if(b.zap&&b.state==='strike'){
     message=b.evaded?'LOOKED AWAY':'SYMPATHY';
     sub=b.evaded?'Safe':'−'+b.foe.damage+' HP';

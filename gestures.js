@@ -40,10 +40,13 @@ export function gestures(b){
    if(!p.used&&!cancel)punch(p,false);
    if(latch?.p===p){
     if(cancel||p.hold)release();
-    else latch.seconds=b.state==='wind'?b.left+.04:.34;
+    else if(b.state==='wind')latch.attack=b.moves;
+    else latch.seconds=.34;
    }
   },
   step(dt){
+   // Follow the attack itself so impact freezes cannot expire a swipe early.
+   if(latch?.attack!==undefined&&(b.state!=='wind'||latch.attack!==b.moves))release();
    if(latch?.seconds>0&&(latch.seconds-=dt)<=0)release();
    for(const p of active.values())if(!p.used&&(p.age+=dt)>=.16){
     p.hold=true;defend(p,'defend');

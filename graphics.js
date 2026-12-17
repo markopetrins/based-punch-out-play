@@ -1,5 +1,5 @@
 import {pivots,spriteBank} from './boxers.js?v=0.7.0';
-import {fighterMotion} from './motion.js?v=0.7.0';
+import {fighterMotion} from './motion.js?v=0.7.1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image();
 extra.src='./assets/defense.png?v=0.7.0';

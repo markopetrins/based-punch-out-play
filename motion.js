@@ -32,7 +32,8 @@ export function fighterMotion(b,still=false){
  const playerDown=b.state==='floor'||b.state==='end'&&!b.win&&b.hp===0;
  const a={},h={};
  // Readable anticipation, quick extension, two held contact poses, recovery.
- const pull=wind?ease(age/.16)*ease(b.left/.13)*(b.feint?ease((b.left-b.foe.wind*.77)/.14):1):0;
+ const fake=b.feint?ease((b.left-b.foe.wind*.77)/.14):0;
+ const pull=wind?ease(age/.16)*ease(b.left/.13)*(1-2*fake):0;
  a.force=wind?key(.117-b.left,[0,0,.06,.21,.117,1]):
    strike?key(age,[0,1,.055,1,.14,.57,.23,0]):0;
  const hurt=b.hit>0?key(b.hitTime-b.hit,[0,.4,.052,1,b.hitTime*.55,.84,b.hitTime,0]):0;
@@ -104,7 +105,7 @@ export function fighterMotion(b,still=false){
    a.phase=phase;
    a.id=superFrame(foe,phase);
    // Props extend to screen right in the sheet. Aim them at the player's
-   // starting lane on the left even if the warning switches direction.
+   // starting lane on the left, independent of the opening lean.
    a.flip=foe!==6;
    a.x=round(5+sign*(pull*2-a.force*4));
    a.y=round(66+beat+a.force*4);
