@@ -5,7 +5,7 @@ import {Bout} from './bout.js?v=0.9.1';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.9.0';
 import {sound,audioOn,filmSound} from './audio.js?v=0.9.0';
 import {endings,clock} from './endings.js?v=0.9.0';
-import {preloadFilm,drawFilm} from './film.js?v=0.9.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.9.2';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');

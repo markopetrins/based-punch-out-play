@@ -3,7 +3,8 @@ const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  img.src='./assets/'+name+'.webp?v=0.9.0';
+  const version=name==='stream'?'0.9.2':'0.9.0';
+  img.src='./assets/'+name+'.webp?v='+version;
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
  return loaded.get(name);
@@ -200,11 +201,18 @@ const chat=[
  [9.5,'raidboss','double dipping'],
  [10.9,'critroll','RUN IT BACK']
 ];
+// Hold the stare for chat's answer and the grin for the appearance fee.
+// The two upright frames share the same background and move only the jaw.
+function streamPose(t){
+ if(t<1.1 || (t>=5.95 && t<6.9))return 2;
+ if((t>=7.95 && t<9.1) || (t>=10.55 && t<11.15) || t>=11.8)return 3;
+ // Keep his mouth still between phrases.
+ if((t>=2.35 && t<2.7) || (t>=3.85 && t<4.1) || (t>=4.95 && t<5.3))return 0;
+ return [0,1,1,0,0,1,1,1,0,1,1,0][Math.floor(t*12)%12];
+}
 function streamScene(c,stream,t){
  c.imageSmoothingEnabled=false;
- const speaking=[0,1,1,0,1,0,1,1,1,0][Math.floor(t*12)%10];
- const pose=t<1.1||t>=5.95&&t<6.9||t>=11.6?2:
-   t>=7.65&&t<9.1||t>=10.4&&t<11.15?3:speaking;
+ const pose=streamPose(t);
  // Inset the crops to exclude the seam between adjacent webcam frames.
  const w=stream.width/2,h=stream.height/2;
  c.drawImage(stream,Math.floor(pose%2*w)+2,Math.floor(pose/2)*Math.floor(h)+3,
