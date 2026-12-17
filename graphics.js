@@ -1,39 +1,42 @@
-import {draw,cast,rookie,pose} from './boxers.js';
-import {fighterMotion,ease} from './motion.js';
-let player;
-export function dress(kit){player=rookie(kit)}
+import {frames} from './frames.js';
+import {pivots,legs,spriteBank} from './boxers.js';
+import {fighterMotion} from './motion.js';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const atlas=new Image();
+atlas.src='./assets/fighters.png';
+let sprites,kit;
+export const ready=atlas.decode().then(()=>{sprites=spriteBank(atlas)});
+export function dress(colors){kit=colors;sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
- const rear=id<14,index=Math.floor((id-14)/8),frame=rear?0:(id-14)%8;
- const f=rear?player:cast[index],p=pose();
- const beat=reduced?0:Math.sin(t*6),phase=reduced||!t?1:ease(t*4);
- p.bob=beat*2;p.nod=beat;p.tilt=beat*.023;p.blink=t>0&&t%2.6>2.48;
- p.turn=rear?.45:0;
- if(frame===1||frame===6){p.pull=.66*phase;p.special=frame===6;p.lean=.09*phase;p.turn=phase}
- if(frame===2||frame===7){p.tx=42;p.ty=-75;p.force=phase;p.lean=-.07*phase}
- if(frame===3){p.hurt=phase;p.tilt=-.19*phase;p.lean=-.11*phase}
- c.clearRect(0,0,w,h);c.save();c.translate(w/2,h*.94);
- const k=Math.min(h/152,w/180);c.scale(k,k);draw(c,f,p,{rear,portrait:true});c.restore();
+ const s=sprites.bank[id];
+ c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;
+ const scale=Math.min(Math.floor(w/s.width),Math.floor(h/s.height));
+ const bob=reduced||!t?0:[0,1,2,1,0,0][Math.floor(t*9)%6];
+ c.drawImage(s,Math.floor((w-s.width*scale)/2),h-s.height*scale+bob,s.width*scale,s.height*scale);
 }
 const canvas=document.querySelector('#stage'),ctx=canvas.getContext('2d');
 const hero=document.createElement('canvas'),layer=hero.getContext('2d');
+let zoom=1;
 function fit(){
  const box=canvas.getBoundingClientRect();
- if(!box.height)return;
- const scale=Math.min(2,window.devicePixelRatio||1,2800/box.width);
+ if(!box.height||!box.width)return;
+ const scale=Math.min(3,window.devicePixelRatio||1,3200/box.width);
  canvas.width=Math.round(box.width*scale);canvas.height=Math.round(box.height*scale);
- hero.width=canvas.width;hero.height=canvas.height;
+ // Choose an integer number of physical pixels for each texel. Keep headroom
+ // for the HUD on small screens. All fights share the same native pixel grid.
+ zoom=Math.max(1,Math.floor(Math.min(canvas.height/116,canvas.width/105)));
+ ctx.imageSmoothingEnabled=false;
+ hero.width=126;hero.height=124;layer.imageSmoothingEnabled=false;
 }
 new ResizeObserver(fit).observe(canvas);
 let fx=[],shake=0;
 export function spark(type,damage,b){
- if(!['punch','smash','hurt','block','down'].includes(type))return;
+ if(!['punch','smash','hurt','block'].includes(type))return;
  const hit=type==='hurt'||(type==='block'&&damage);
- if(type==='down')return;
  const frame=fighterMotion(b,reduced);
  const [x,y]=hit?frame.incoming:frame.target;
- shake=reduced?0:type==='smash'?5:type==='block'?1:2.6;
+ shake=reduced?0:type==='smash'?3:type==='block'?0:1.5;
  fx.push({x,y,t:0,damage,power:type==='smash',color:type==='block'?'#80e5ff':hit?'#ff625b':'#ffe348'});
 }
 export function clearFX(){fx=[];shake=0}
@@ -41,50 +44,58 @@ function effects(dt){
  fx=fx.filter(p=>{
   p.t+=dt;
   const {x,y,t,damage,power,color}=p;
-  if(t<.2&&!reduced){
-   ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-ease(t/.2);
-   ctx.fillStyle=color;
+  if(t<.19&&!reduced){
+   const r=Math.floor(t*50)+(power?8:4);
    for(let i=0;i<12;i++){
-     ctx.rotate(Math.PI/6);
-     const r=(power?32:20)+t*188;
-     ctx.beginPath();ctx.moveTo(r*.55,-2);ctx.lineTo(r*(i%2?1.45:1.04),0);ctx.lineTo(r*.55,2);ctx.fill();
+    const a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a);
+    for(let j=0;j<(i%2?3:6);j++){
+     ctx.fillStyle=j<2?'#fffde6':color;
+     ctx.fillRect(x+Math.round((r+j)*dx),y+Math.round((r+j)*dy),j<2?2:1,j<2?2:1);
+    }
    }
-   ctx.fillStyle='#fffbe0';ctx.beginPath();
-   for(let i=0;i<16;i++){
-    const r=(i%2?7:25)*(1-t*4);
-    ctx.lineTo(Math.cos(i*Math.PI/8)*r,Math.sin(i*Math.PI/8)*r);
-   }
-   ctx.fill();ctx.restore();
+   if(t<.075){ctx.fillStyle='#ffffde';ctx.fillRect(x-4,y-1,9,3);ctx.fillRect(x-1,y-5,3,11)}
   }
   if(damage){
     ctx.save();ctx.fillStyle=color;ctx.globalAlpha=Math.min(1,2.6-t*4);
-    ctx.font='bold 17px Display';ctx.lineWidth=3;ctx.strokeStyle='#15102e';
-    ctx.strokeText('−'+damage,x+44,y-60*t);ctx.fillText('−'+damage,x+44,y-60*t);ctx.restore();
+    ctx.font='6px Pixel';ctx.lineWidth=1;ctx.strokeStyle='#15102e';
+    const at=y-Math.floor(t*18);
+    ctx.strokeText('-'+damage,x+13,at);ctx.fillText('-'+damage,x+13,at);ctx.restore();
   }
   return t<.65;
  });
 }
-function character(c,f,p,rear){
- c.save();c.translate(p.x,p.y);
- if(p.down){c.rotate((rear?-1:1)*p.down*1.53);c.scale(1-p.down*.28,1-p.down*.18)}
- draw(c,f,p,{rear});c.restore();
+function character(c,id,p){
+ const s=sprites.bank[p.id];
+ if(!p.floorPose)legs(c,id,p.x,p.y,p.floor,kit,p.step);
+ c.save();c.translate(p.x,p.y);if(p.flip)c.scale(-1,1);
+ c.drawImage(s,-pivots[p.id],-frames[p.id][3]);
+ c.restore();
 }
 export function paint(b,dt){
  const W=canvas.width,H=canvas.height;
  if(!W||!H)return;
  const {a,h}=fighterMotion(b,reduced);
- const unit=Math.min(H/360,W/296);
- const x=W*.5+unit*Math.sin(shake*4)*shake,y=H-360*unit+unit*Math.cos(shake*5)*shake;
- shake=Math.max(0,shake-38*dt);
- for(const c of [ctx,layer]){
-   c.resetTransform();c.clearRect(0,0,W,H);c.setTransform(unit,0,0,unit,x,y);
+ const x=Math.round(W/2)+zoom*Math.round(Math.sin(shake*5)*shake);
+ const y=Math.round(H*.84)-zoom*101+zoom*Math.round(Math.cos(shake*5)*shake);
+ shake=Math.max(0,shake-18*dt);
+ ctx.resetTransform();ctx.clearRect(0,0,W,H);ctx.setTransform(zoom,0,0,zoom,x,y);
+ ctx.fillStyle='#11134885';
+ for(let i=-3;i<=3;i++){
+   const w=(a.floorPose?31:23)-i*i;
+   ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
  }
- ctx.fillStyle='#10143c83';ctx.beginPath();ctx.ellipse(a.x,308,73+(a.down||0)*34,10,0,0,Math.PI*2);ctx.fill();
- character(ctx,cast[b.foe.id],a,false);
- character(layer,player,h,true);
- ctx.save();ctx.resetTransform();
- // The rear boxer becomes translucent only while obscuring the opponent.
- ctx.globalAlpha=.76+.24*Math.max(h.force,h.win,h.down||0,a.down||0,Math.abs(b.slip));
- ctx.drawImage(hero,0,0);ctx.restore();
+ character(ctx,b.foe.id,a);
+ layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.translate(63,-24);
+ character(layer,-1,h);
+ // Keep the player solid, except for the portion obscuring the rival.
+ if(!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
+   layer.globalCompositeOperation='destination-out';
+   layer.globalAlpha=.18*(1-h.force);
+   layer.save();layer.translate(a.x,a.y);if(a.flip)layer.scale(-1,1);
+   layer.drawImage(sprites.bank[a.id],-pivots[a.id],-frames[a.id][3]);
+   layer.restore();
+   layer.globalAlpha=1;layer.globalCompositeOperation='source-over';
+ }
+ ctx.drawImage(hero,-63,24);
  effects(dt);
 }

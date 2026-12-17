@@ -1,6 +1,6 @@
 import {roster} from './roster.js';
 import {Bout} from './bout.js';
-import {portrait,dress,paint,spark,clearFX} from './graphics.js';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js';
 import {sound,audioOn} from './audio.js';
 
 const $=s=>document.querySelector(s);
@@ -38,7 +38,7 @@ function page(id,html){
   main.querySelectorAll('[data-pose]').forEach(el=>portrait(el,+el.dataset.pose));
   $('#announcer').textContent=main.querySelector('h1,h2')?.textContent||id;
 }
-const frame=(id,css='')=>'<canvas width="864" height="720" class="'+css+'" data-pose="'+id+'" aria-hidden="true"></canvas>';
+const frame=(id,css='')=>'<canvas width="288" height="240" class="'+css+'" data-pose="'+id+'" aria-hidden="true"></canvas>';
 const foePic=(id,pose=0)=>frame(14+8*id+pose,'rival');
 const close=tool('home','close','Back to title');
 function home(){
@@ -241,4 +241,4 @@ function loop(ms){
   requestAnimationFrame(loop);
 }
 
-home();requestAnimationFrame(loop);
+await ready;home();requestAnimationFrame(loop);
