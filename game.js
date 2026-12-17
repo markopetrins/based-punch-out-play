@@ -21,7 +21,7 @@ const iconPaths={
   check:'<path d="m4 13 5 5L20 6"/>'
 };
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">'+iconPaths[k]+'</svg>';
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const esc=s=>String(s).replaceAll('&','&').replaceAll('<','<').replaceAll('>','>').replaceAll('"','"');
 const get=()=>{try{return JSON.parse(localStorage.getItem('based-punch-out-v1'))||{}}catch{return {}}};
 const swatches=['#31d05c','#ff383f','#2998ff','#ffbd24','#cc66ff','#fcfaf0'];
 const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:true,...get()};
@@ -128,13 +128,14 @@ function fight(){
     if(kind==='victory'){profile.wins=Math.max(profile.wins,rank+1);save()}
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
+  const btnClass=k=>k==='power'?'star':k==='jab'||k==='cross'?'punch':k==='high'?'high':'';
   page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(f.name,'rival')}</div>
     <div class="power"><span>★</span><div id="meter">${'<i></i>'.repeat(6)}</div><strong id="powertext"></strong></div>
     <div id="banner" role="status"></div>
     <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DEFEND</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
     <div class="pad">
       <div class="pad-def">${buttons.slice(0,3).map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
-      <div class="pad-off">${buttons.slice(3).map(([k,t])=>`<button data-key="${k}" class="${k==='power'?'star':k==='jab'||k==='cross'?'punch':''}">${t}</button>`).join('')}</div>
+      <div class="pad-off">${buttons.slice(3).map(([k,t])=>`<button data-key="${k}" class="${btnClass(k)}">${t}</button>`).join('')}</div>
     </div>
     <div id="overlay"></div>`);
   hud();
