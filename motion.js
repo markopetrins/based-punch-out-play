@@ -46,7 +46,7 @@ export function fighterMotion(b,still=false){
  a.floor=101+round(a.force*(b.low?12:9));
  // The straight extends right and specials lead with the opposite glove.
  const nativeLeft=frame===7;
- a.flip=(frame===1||frame===2||frame===6)!==nativeLeft;
+ a.flip=(frame===1||frame===2||frame===7)&&(nativeLeft!==!!b.fromLeft);
  if(hurt)a.flip=b.impactSide<0;
  const swing=b.swing?Math.floor((b.swingTime-b.swing)*60+.0001):0;
  const power=b.arm==='power',left=b.arm==='jab';
