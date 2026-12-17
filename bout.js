@@ -22,6 +22,8 @@ export class Bout {
   }
   get signature(){return this.foe.id>=7&&this.special&&(this.state==='wind'||this.state==='strike')}
   get chained(){return this.foe.pattern[this.pattern]==='+'}
+  // S (duck) also blocks. Space is no longer used.
+  defending(){return this.keys.has('duck')||this.keys.has('block')}
   press(key){
     if(this.keys.has(key))return;
     this.keys.add(key);
@@ -100,7 +102,7 @@ export class Bout {
     this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
       (!this.low&&this.keys.has('duck')));
     if(this.evaded){this.emit('miss');return}
-    const blocked=free&&this.keys.has('block');
+    const blocked=free&&this.defending();
     const damage=blocked?3:this.foe.damage+(this.special?6:0);
     this.hp=Math.max(0,this.hp-damage);
     this.blocked=blocked;
@@ -115,7 +117,7 @@ export class Bout {
     if(this.freeze>1e-6){this.freeze-=dt;return}
     this.rise=Math.max(0,this.rise-dt);
     this.parry=Math.max(0,this.parry-dt);
-    this.blockDepth+=(Number(this.keys.has('block')||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
+    this.blockDepth+=(Number(this.defending()||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
     this.elapsed+=dt;
     this.left-=dt;
     const onMat=this.state==='floor'||this.state==='knockdown';
