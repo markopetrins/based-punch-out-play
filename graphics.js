@@ -152,7 +152,6 @@ function dogZap(b){
 // Drop trajectories are a function of simulation time so pausing freezes them.
 const drops={3:'emblem',6:172,7:173,8:174,9:175};
 function knockout(b){
- if(b.downs<b.foe.lives||!(b.state==='knockdown'||b.state==='end'&&b.win))return;
  const age=b.state==='end'?2.25+b.finishTime:b.duration-b.left;
  const prop=drops[b.foe.id];
  for(let i=0;i<8;i++){
@@ -204,10 +203,16 @@ export function paint(b,dt){
    ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
  }
  character(ctx,b.foe.id,a);
+ // The last impact and falling items occupy the ring between the two boxers.
+ const finalKO=b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
+ if(finalKO){
+   knockout(b);
+   effects(dt);
+ }
  layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.setTransform(4,0,0,4,63*4,-24*4);
  character(layer,-1,h);
  // Keep the player solid, except for the portion obscuring the rival.
- if(!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
+ if(!finalKO&&!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
    layer.globalCompositeOperation='destination-out';
    layer.globalAlpha=.18*(1-h.force);
    layer.save();layer.translate(a.x,a.y);if(a.flip)layer.scale(-1,1);
@@ -219,6 +224,5 @@ export function paint(b,dt){
  ctx.drawImage(hero,-63,24,126,124);
  signatureFX(a,b);
  if(b.zap)dogZap(b);
- knockout(b);
- effects(dt);
+ if(!finalKO)effects(dt);
 }
