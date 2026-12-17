@@ -48,6 +48,12 @@ export function filmSound(cue){
   case 'toss':chirp(110,710,.35,.12,'sawtooth');break;
   case 'splat':chirp(170,45,.2,.45);chirp(350,90,.09,.13,'sawtooth');break;
   case 'puff':case 'radio':chirp(740,210,.2,.1,'sawtooth');break;
+  case 'laugh':
+   // Three short falling notes with a quieter overtone for an arcade chuckle.
+   [310,278,225].forEach((pitch,i)=>{
+    chirp(pitch,pitch*.48,.16,.28,'triangle',i*.18);
+    chirp(pitch*3,pitch*1.6,.12,.1,'sine',i*.18);
+   });break;
   case 'jet':chirp(70,390,1.9,.21,'sawtooth');chirp(95,455,2,.17,'triangle',.2);break;
  }
 }

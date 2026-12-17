@@ -1,3 +1,6 @@
+// The jet clears the runway before the cut to Asmongold's stream.
+export const streamCut=11;
+
 // Seconds, speaker and caption. Times are also used for the reduced-motion cuts.
 export const endings=[
  ['Camera ready',5.4,[
@@ -15,12 +18,14 @@ export const endings=[
   [5.3,'Asmongold','Did I appear?'],
   [6.9,'Asmongold','I appeared. They paid me.'],
   [9.1,'Asmongold','Now I’m getting paid to watch it. Play that back.']]],
- ['Chat, we’re airborne',11,[
+ ['Chat, we’re airborne',streamCut+3.75,[
   [0,'Piker','Asmongold! Come get your mods!'],
   [2.2,'Ringside','A squad of cockroaches escorts Hasan out of the ring.'],
   [4.4,'Piker','Asmongold, how did they get badges?'],
   [6.6,'Gate agent','Deportation flight to Turkey. Last call for Mr. Piker.'],
-  [8.7,'Piker','Asmongold! They gave me a middle seat!']]],
+  [8.7,'Piker','Asmongold! They gave me a middle seat!'],
+  [streamCut,'Asmongold','A middle seat?'],
+  [streamCut+1.375,'Asmongold','Ha! Dude, my mods got first class!']]],
  ['Paid promotion',5.4,[
   [0,'Paul','This knockout was brought to you by…'],
   [2.4,'Referee','Skip ad.']]],
@@ -52,7 +57,7 @@ export const endings=[
 const cues=[
  [[2.2,'shutter'],[3.35,'shutter']],[[1.3,'mic'],[2.6,'mute']],
  [[1.4,'cash'],[2.4,'cash'],[3.4,'cash']],[[.15,'message'],[5.95,'click'],[7.25,'cash'],[11.5,'click']],
- [[.4,'radio'],[2.2,'run'],[4.4,'run'],[6.6,'chime'],[8.7,'jet']],
+ [[.4,'radio'],[2.2,'run'],[4.4,'run'],[6.6,'chime'],[8.7,'jet'],[streamCut,'click'],[streamCut+1.375,'laugh']],
  [[1,'cash'],[2.4,'mute']],
  [[1.9,'puff'],[3.6,'rise'],[8.5,'club'],[9.7,'club'],[10.9,'club']],
  [[.3,'siren'],[2.35,'click'],[5.3,'siren'],[8.4,'bars']],

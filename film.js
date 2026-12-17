@@ -1,4 +1,5 @@
 import {reel} from './reel.js?v=0.9.0';
+import {streamCut} from './endings.js?v=0.9.3';
 const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
@@ -11,7 +12,10 @@ function texture(name){
 }
 export function preloadFilm(id){
  if(id===3)return texture('stream').then(stream=>[stream]).catch(()=>null);
- return Promise.all([texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,id===6?texture('rescue'):null])
+ return Promise.all([
+  texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,
+  id===6?texture('rescue'):null,id===4?texture('stream').catch(()=>null):null
+ ])
    .catch(()=>null);
 }
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -25,7 +29,8 @@ const {round,sin,cos,PI}=Math;
 // Pose changes use hand-timed sprite cells. Camera cuts separate locations.
 export function drawFilm(c,images,id,t){
  if(id===3)return streamScene(c,images[0],t);
- const [actors,arena,locations,rescue]=images;
+ const [actors,arena,locations,rescue,stream]=images;
+ if(id===4 && t>=streamCut && stream)return reaction(c,stream,t-streamCut);
  c.imageSmoothingEnabled=false;
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))};
  const text=(label,x,y,size,col='#ffdf41')=>{
@@ -100,10 +105,11 @@ export function drawFilm(c,images,id,t){
     sprite(58,x+offset+sin(t*14+i)*6,feet+(i-3)*9-step(t+i*.07),size*(.34+i*.035));
    }
   }else{
-   const u=phase(t,8.7,11);
+   const u=phase(t,8.7,streamCut);
    sprite(60,96+685*u*u,244-225*u*u,78,false);
    text('TURKEY   /   DEPARTED',320,52,19);
-   text('ASMONGOLD…',320,306,18,'#ffffff');
+   if(t<streamCut)text('ASMONGOLD…',320,306,18,'#ffffff');
+   else streamOverlay(c,flightChat,t-streamCut);
   }
  }else if(id===5){
   sprite(t<1.1?56:57,320,feet,252+bob);
@@ -210,19 +216,39 @@ function streamPose(t){
  if((t>=2.35 && t<2.7) || (t>=3.85 && t<4.1) || (t>=4.95 && t<5.3))return 0;
  return [0,1,1,0,0,1,1,1,0,1,1,0][Math.floor(t*12)%12];
 }
+const flightChat=[
+ [0,'raidboss','HE SAID YOUR NAME'],
+ [.65,'critroll','MIDDLE SEAT??'],
+ [1.4,'roachmod','typing from 1A'],
+ [2.5,'roachmod','room for all six legs']
+];
+function reaction(c,stream,t){
+ // Read chat, repeat the question, then break into a grin on the laugh cue.
+ let pose;
+ if(t<.4 || (t>=1.05 && t<1.375))pose=2;
+ else if((t>=1.375 && t<1.95) || t>=2.5)pose=3;
+ else pose=[1,1,0,1,0,0,1,1][Math.floor(t*12)%8];
+ webcam(c,stream,pose);
+ streamOverlay(c,flightChat,t);
+}
 function streamScene(c,stream,t){
+ webcam(c,stream,streamPose(t));
+ streamOverlay(c,chat,t);
+}
+function webcam(c,stream,pose){
  c.imageSmoothingEnabled=false;
- const pose=streamPose(t);
  // Inset the crops to exclude the seam between adjacent webcam frames.
  const w=stream.width/2,h=stream.height/2;
  c.drawImage(stream,Math.floor(pose%2*w)+2,Math.floor(pose/2)*Math.floor(h)+3,
    Math.floor(w)-4,Math.floor(h)-6,0,0,640,360);
+}
+function streamOverlay(c,feed,t){
  c.textAlign='left';
  c.fillStyle='#ea2346';c.fillRect(15,14,74,24);
  c.fillStyle='#fff';c.font='12px Pixel, monospace';c.fillText('LIVE',29,32);
  c.fillStyle='#08091fec';c.fillRect(89,14,148,24);
  c.font='11px Pixel, monospace';c.fillStyle='#ffdc43';c.fillText('ASMONGOLD',104,32);
- const messages=chat.filter(([at])=>at<=t).slice(-3);
+ const messages=feed.filter(([at])=>at<=t).slice(-3);
  const start=342-52*messages.length;
  c.fillStyle='#060619e8';c.fillRect(12,start-6,188,52*messages.length+8);
  messages.forEach(([at,nick,message],i)=>{

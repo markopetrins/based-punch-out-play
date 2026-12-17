@@ -3,9 +3,9 @@ import {storyFrame} from './motion.js?v=0.9.0';
 import {roster,careerWins,expertStart} from './roster.js?v=0.9.1';
 import {Bout} from './bout.js?v=0.9.1';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.9.0';
-import {sound,audioOn,filmSound} from './audio.js?v=0.9.0';
-import {endings,clock} from './endings.js?v=0.9.0';
-import {preloadFilm,drawFilm} from './film.js?v=0.9.2';
+import {sound,audioOn,filmSound} from './audio.js?v=0.9.3';
+import {endings,clock} from './endings.js?v=0.9.3';
+import {preloadFilm,drawFilm} from './film.js?v=0.9.3';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');
