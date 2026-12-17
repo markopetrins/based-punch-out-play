@@ -1,6 +1,6 @@
 import {roster} from './roster.js';
 import {Bout} from './bout.js';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.3.0';
 import {sound,audioOn} from './audio.js';
 
 const $=s=>document.querySelector(s);

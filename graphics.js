@@ -1,17 +1,16 @@
-import {frames} from './frames.js';
-import {pivots,legs,spriteBank} from './boxers.js';
-import {fighterMotion} from './motion.js';
+import {pivots,spriteBank} from './boxers.js?v=0.3.0';
+import {fighterMotion} from './motion.js?v=0.3.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image();
-atlas.src='./assets/fighters.png';
-let sprites,kit;
+atlas.src='./assets/fighters-hd.png';
+let sprites;
 export const ready=atlas.decode().then(()=>{sprites=spriteBank(atlas)});
-export function dress(colors){kit=colors;sprites.dress(colors)}
+export function dress(colors){sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
  const s=sprites.bank[id];
  c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;
- const scale=Math.min(Math.floor(w/s.width),Math.floor(h/s.height));
+ const scale=Math.min(w/s.width,h/s.height);
  const bob=reduced||!t?0:[0,1,2,1,0,0][Math.floor(t*9)%6];
  c.drawImage(s,Math.floor((w-s.width*scale)/2),h-s.height*scale+bob,s.width*scale,s.height*scale);
 }
@@ -23,11 +22,11 @@ function fit(){
  if(!box.height||!box.width)return;
  const scale=Math.min(3,window.devicePixelRatio||1,3200/box.width);
  canvas.width=Math.round(box.width*scale);canvas.height=Math.round(box.height*scale);
- // Choose an integer number of physical pixels for each texel. Keep headroom
+ // Choose a whole-number world scale. Each unit spans four texels. Keep headroom
  // for the HUD on small screens. All fights share the same native pixel grid.
  zoom=Math.max(1,Math.floor(Math.min(canvas.height/116,canvas.width/105)));
  ctx.imageSmoothingEnabled=false;
- hero.width=126;hero.height=124;layer.imageSmoothingEnabled=false;
+ hero.width=126*4;hero.height=124*4;layer.imageSmoothingEnabled=false;
 }
 new ResizeObserver(fit).observe(canvas);
 let fx=[],shake=0;
@@ -66,9 +65,11 @@ function effects(dt){
 }
 function character(c,id,p){
  const s=sprites.bank[p.id];
- if(!p.floorPose)legs(c,id,p.x,p.y,p.floor,kit,p.step);
+ if(!p.floorPose)sprites.legs(c,id,p);
  c.save();c.translate(p.x,p.y);if(p.flip)c.scale(-1,1);
- c.drawImage(s,-pivots[p.id],-frames[p.id][3]);
+ // Join the back-view shorts just beneath the belt, hiding the sheet cutoff.
+ const trim=id===-1&&!p.floorPose&&p.id!==11?(p.id===3?11:19):0;
+ c.drawImage(s,0,0,s.width,s.height-trim,-pivots[p.id]/4,-s.height/4,s.width/4,(s.height-trim)/4);
  c.restore();
 }
 export function paint(b,dt){
@@ -85,17 +86,18 @@ export function paint(b,dt){
    ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
  }
  character(ctx,b.foe.id,a);
- layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.translate(63,-24);
+ layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.setTransform(4,0,0,4,63*4,-24*4);
  character(layer,-1,h);
  // Keep the player solid, except for the portion obscuring the rival.
  if(!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
    layer.globalCompositeOperation='destination-out';
    layer.globalAlpha=.18*(1-h.force);
    layer.save();layer.translate(a.x,a.y);if(a.flip)layer.scale(-1,1);
-   layer.drawImage(sprites.bank[a.id],-pivots[a.id],-frames[a.id][3]);
+   const s=sprites.bank[a.id];
+   layer.drawImage(s,-pivots[a.id]/4,-s.height/4,s.width/4,s.height/4);
    layer.restore();
    layer.globalAlpha=1;layer.globalCompositeOperation='source-over';
  }
- ctx.drawImage(hero,-63,24);
+ ctx.drawImage(hero,-63,24,126,124);
  effects(dt);
 }
