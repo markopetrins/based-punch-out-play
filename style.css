@@ -91,16 +91,12 @@ fieldset{margin:12px 0}
 }
 @media(pointer:coarse),(max-width:850px){
 .fightKeys{display:none}
-.pad{display:flex;gap:10px;position:absolute;bottom:0;width:100%;height:24%;padding:10px 12px max(env(safe-area-inset-bottom),10px);background:#090a25;touch-action:none;z-index:5}
-.pad-def,.pad-off{display:grid;gap:8px;flex:1;min-width:0}
-.pad-def{grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:1fr}
-.pad-off{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1.25fr}
-.pad-off .high{grid-column:1 / -1}
-.pad button{background:#232e59;box-shadow:inset 0 -4px #14183b;border:1px solid #50649d;border-radius:12px;font:400 clamp(13px,3.4vw,22px) Display;touch-action:none;min-height:44px;color:#e8f0ff}
-.pad button.punch{background:#d72a4a;border-color:#ff6a7a}
-.pad button.star{color:#ffdc39;background:#3a2e12;border-color:#c9a22a}
-.pad button.held{background:#ffe042;color:#11152a;box-shadow:inset 0 -2px #c9a40a}
-.fight #stage,.fight .background{height:76%;top:auto;bottom:24%}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:6px;position:absolute;bottom:0;width:100%;height:21%;padding:8px 10px max(env(safe-area-inset-bottom),8px);background:#090a25;touch-action:none;z-index:5}
+.pad button{background:#232e59;box-shadow:inset 0 -4px #14183b;border:1px solid #50649d;border-radius:8px;font:400 clamp(12px,3.2vw,22px) Display;touch-action:none;color:#e8f0ff}
+.pad button:nth-child(6),.pad button:nth-child(7){background:#d72a4a}
+.pad button:last-child{color:#ffdc39}
+.pad button.held{background:#ffe042;color:#11152a}
+.fight #stage,.fight .background{height:79%;top:auto;bottom:21%}
 .hud .fighter strong{font-size:clamp(11px,3vw,19px)}
 .fight .hud{top:10%;width:93%}.track{height:14px;margin:5px 0}
 .power{top:21%;left:4%}#meter i{width:3vw;height:2vw}
@@ -109,7 +105,7 @@ fieldset{margin:12px 0}
 #banner.wind b{padding:3px 6px}
 }
 @media(max-aspect-ratio:3/4){
-.fight #stage,.fight .background{height:60%;top:auto;bottom:24%}
+.fight #stage,.fight .background{height:60%;top:auto;bottom:21%}
 .fight .background{background-size:cover}
 .fight #banner{top:20%}.fight .power{top:18%}
 .fight #banner.bell{top:43%}
@@ -120,8 +116,7 @@ fieldset{margin:12px 0}
 .fight .power{top:18%;left:3%}
 .fight #banner{top:31%;left:70%;width:28%}
 .fight #banner.bell{left:10%;width:80%}
-.pad{height:28%;gap:6px;padding:6px}.pad button{font-size:13px;min-height:36px}
-.pad-def,.pad-off{gap:5px}
+.pad{display:flex;gap:4px;padding:7px}.pad button{flex:1;font-size:14px}
 #meter i{width:14px;height:9px}
 .scene{padding:15px 0;display:grid;grid-template-columns:40% 60%;grid-template-rows:14% 20% 1fr}
 .scene h2{font-size:24px}.actor,.scene h2,.strap{grid-column:1}
@@ -248,8 +243,8 @@ fieldset{margin:12px 0}
 @media(pointer:coarse),(max-width:850px){
  .pad{background:var(--hazard) top/100% 6px no-repeat,#0d0f1e;padding-top:14px}
  .pad button{border:3px solid;border-color:#aab1cc #10111c #10111c #aab1cc;border-radius:0;background:var(--steel);box-shadow:0 0 0 2px #05050c;color:#ffd54a;text-transform:uppercase;text-shadow:0 2px 0 #2b0703}
- .pad button.punch{background:linear-gradient(#ff7a1f,#e22616 48%,#a80c10 52%,#6d0509);border-color:#ffc27a #3a0204 #3a0204 #ffc27a;color:#fff3a8}
- .pad button.star{color:#7dff5a;background:var(--steel)}
+ .pad button:nth-child(6),.pad button:nth-child(7){background:linear-gradient(#ff7a1f,#e22616 48%,#a80c10 52%,#6d0509);border-color:#ffc27a #3a0204 #3a0204 #ffc27a;color:#fff3a8}
+ .pad button:last-child{color:#7dff5a}
  .pad button.held{background:#ffe042;color:#11152a;text-shadow:none;translate:0 2px}
 }
 @media(max-height:520px) and (min-aspect-ratio:1/1){
