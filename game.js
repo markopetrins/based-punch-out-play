@@ -3,7 +3,7 @@ import {storyFrame} from './motion.js?v=0.9.0';
 import {roster,careerWins,expertStart} from './roster.js?v=0.9.1';
 import {Bout} from './bout.js?v=0.9.1';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.9.0';
-import {sound,audioOn,filmSound} from './audio.js?v=0.9.3';
+import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.9.4';
 import {endings,clock} from './endings.js?v=0.9.3';
 import {preloadFilm,drawFilm} from './film.js?v=0.9.3';
 
@@ -40,7 +40,7 @@ function tools(){
   (document.fullscreenEnabled?tool('full','full',document.fullscreenElement?'Exit fullscreen':'Fullscreen'):'');
 }
 function page(id,html){
-  cancelAnimationFrame(sceneTimer);movie=null;touchInput?.reset();touchInput=null;
+  cancelAnimationFrame(sceneTimer);if(movie)songStop();movie=null;touchInput?.reset();touchInput=null;
   screen=id; main.innerHTML=html;main.scrollTop=0;game.className=id;focus=0;tools();
   main.querySelectorAll('[data-pose]').forEach(el=>portrait(el,+el.dataset.pose));
   $('#announcer').textContent=main.querySelector('h1,h2')?.textContent||id;
@@ -120,7 +120,7 @@ function intro(){
   }
 }
 function fight(){
-  preloadFilm(rank);
+  preloadFilm(rank);songLoad(rank);
   paused=false;ending=0;clearFX();
   bout=new Bout(roster[rank],(kind,damage)=>{
     sound(kind);spark(kind,damage,bout);
@@ -210,13 +210,13 @@ function showMovie(finish){
    advance:clock(rank,matchMedia('(prefers-reduced-motion: reduce)').matches)};
  preloadFilm(rank).then(images=>{
    if(movie!==m)return;
-   if(images)m.images=images;
+   if(images){m.images=images;songPlay(rank)}
    else finish();
  });
 }
 function toggleMovie(){
  if(!movie)return;
- movie.paused=!movie.paused;
+ movie.paused=!movie.paused;songPause(movie.paused);
  $('[data-go="toggle-film"]').textContent=movie.paused?'Resume':'Pause';
 }
 function playMovie(dt){

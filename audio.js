@@ -57,3 +57,51 @@ export function filmSound(cue){
   case 'jet':chirp(70,390,1.9,.21,'sawtooth');chirp(95,455,2,.17,'triangle',.2);break;
  }
 }
+
+// Ending songs: an MP3 per Expert Circuit bout, keyed by roster id. They play under
+// the foley at a low level through the same mixer, so the sound toggle mutes them.
+const songs={6:'clavicular',7:'tate',8:'fuentes',9:'sneako'};
+const SONG_LEVEL=.55,FADE=.5;
+const tracks=new Map();
+let current=null;
+function track(id){
+ const name=songs[id];
+ if(!name)return null;
+ if(!tracks.has(id)){
+  const el=new Audio('./assets/music/'+name+'.mp3');
+  el.preload='auto';el.loop=false;
+  tracks.set(id,{el,gain:null});
+ }
+ return tracks.get(id);
+}
+export function songLoad(id){track(id)}
+export function songPlay(id){
+ songStop(true);
+ const t=track(id);
+ if(!t||!ctx||!bus)return;
+ if(!t.gain){
+  try{t.gain=ctx.createGain();ctx.createMediaElementSource(t.el).connect(t.gain);t.gain.connect(bus)}
+  catch{t.gain=null;return}
+ }
+ t.el.currentTime=0;
+ t.gain.gain.cancelScheduledValues(ctx.currentTime);
+ t.gain.gain.setValueAtTime(0,ctx.currentTime);
+ t.gain.gain.linearRampToValueAtTime(SONG_LEVEL,ctx.currentTime+FADE);
+ current=t;
+ t.el.play().catch(()=>{});
+}
+export function songPause(paused){
+ if(!current)return;
+ if(paused)current.el.pause();else current.el.play().catch(()=>{});
+}
+export function songStop(immediate=false){
+ const t=current;
+ if(!t)return;
+ current=null;
+ if(immediate||!ctx||!t.gain){t.el.pause();return}
+ const now=ctx.currentTime;
+ t.gain.gain.cancelScheduledValues(now);
+ t.gain.gain.setValueAtTime(t.gain.gain.value,now);
+ t.gain.gain.linearRampToValueAtTime(0,now+FADE);
+ setTimeout(()=>{if(current!==t)t.el.pause()},FADE*1000+60);
+}
