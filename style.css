@@ -13,8 +13,6 @@ svg{height:1.2em;width:1.2em;flex-shrink:0}
 #game{position:relative;width:100%;height:100dvh;isolation:isolate;overflow:hidden;user-select:none;background:#05061e}
 .background,#stage,main{position:absolute;inset:0}
 .background{z-index:-2;background:url(assets/arena.webp) center/cover no-repeat;filter:brightness(.43)}
-.home .background{background-image:url(assets/title.webp?v=0.7.0);filter:none;background-position:53% center}
-.home .background:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#05051c99,transparent 15%),linear-gradient(90deg,#02041c38,transparent 65%)}
 #stage{image-rendering:pixelated;width:100%;height:100%;pointer-events:none;visibility:hidden}
 .fight #stage{visibility:visible}
 main{display:grid;place-items:center;overflow-y:auto;scrollbar-width:thin}
@@ -225,17 +223,19 @@ fieldset{margin:12px 0}
 .track i{background:repeating-linear-gradient(90deg,transparent 0 9px,#0006 9px 12px),linear-gradient(#b8ff7a,#3fd01c 50%,#1b7d0c)}
 .rival .track i{background:repeating-linear-gradient(90deg,transparent 0 9px,#0006 9px 12px),linear-gradient(#ffb08a,#f3301c 50%,#8c0a0a)}
 
-/* Title screen */
-.home .background{bottom:clamp(120px,23vh,230px);background:url(assets/title.webp?v=0.7.0) right top/cover no-repeat;filter:saturate(1.15) contrast(1.06)}
-.home .background:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#05030f,transparent 22%),linear-gradient(90deg,#05030fd9,transparent 55%)}
+/* Keep the four faces in view as the space above the circuit strip changes. */
+.home .background{background:linear-gradient(90deg,#03051ae3,#070423ad 55%,#02041af2),url(assets/arena.webp) center/cover;filter:none}
 .home main{display:flex;flex-direction:column;overflow-x:hidden}
-.titleMenu{flex:1 0 auto;width:min(44vw,68vh);align-self:flex-start;margin-left:5%;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3.6vh,46px);padding:2vh 0;container-type:inline-size}
+.titleStage{display:flex;align-items:stretch;width:100%;max-width:194dvh;flex:1 0 auto;position:relative}
+.titleMenu{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-self:center;width:min(43vw,68dvh);margin-left:4%;gap:clamp(16px,3.6dvh,46px);padding:2dvh 0;container-type:inline-size}
+.poster{flex:1;position:relative;container-type:size;pointer-events:none}
+.poster img{position:absolute;left:50%;transform:translateX(-50%);height:100%;width:min(116%,120cqh);object-fit:cover;object-position:center top;mask-image:linear-gradient(90deg,transparent,#000 17% 92%,transparent)}
 h1{width:100%;transform:rotate(-3deg);font:400 20cqw/.95 Display}
 .logo{display:block;width:max-content;margin:auto;position:relative;white-space:nowrap;text-align:center;letter-spacing:-.04em;z-index:0;color:#2a0503}
 .logo:before,.logo:after{content:attr(data-text);position:absolute;inset:0}
 .logo:before{z-index:-1;-webkit-text-stroke:.14em #05030c;text-shadow:0 .03em #7a1a08,0 .06em #5a1006,0 .09em #3a0803,0 .14em .06em #000}
 .logo:after{background:repeating-linear-gradient(105deg,#0000 0 7px,#0003 7px 9px),linear-gradient(#fff6b0 12%,#ffc21c 40%,#ff6a0d 58%,#c3140a 72%,#ff8a1f 90%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.logo.top{font-size:24cqw}
+.logo.top{font-size:29cqw}
 .logo.top:after{background-image:repeating-linear-gradient(105deg,#0000 0 7px,#0002 7px 9px),linear-gradient(#fff 14%,#c5cde0 38%,#5d6788 56%,#eef2ff 62%,#7b84a3 88%)}
 .logo.bottom{font-size:13.2cqw;margin-top:.04em}
 .options{display:grid;gap:clamp(12px,2.1vh,22px);width:74%;margin:0 auto}
@@ -266,16 +266,23 @@ h1{width:100%;transform:rotate(-3deg);font:400 20cqw/.95 Display}
 .power{min-height:44px}
 .power:has(.charged:last-child){background:#17132dec;padding:0 10px;border:2px solid #ffd537}
 @media(max-aspect-ratio:1/1){
- .home .background{background-size:auto 68%;background-position:95% 0;background-color:#05030f}
- .home .background:after{background:linear-gradient(transparent 28%,#05030f 68%)}
- .home .titleMenu{width:min(76vw,44vh);align-self:center;margin:0;justify-content:flex-end;padding-bottom:4vh}
- .home .options{width:92%;gap:13px}
- .home .options .action{min-height:44px;padding:8px 15px}
+ .home .titleStage{flex-direction:column}
+ .home .poster{order:-1;min-height:29dvh;margin-bottom:-3dvh}
+ .home .poster img{width:min(100%,118cqh);mask-image:linear-gradient(#000 78%,transparent)}
+ .home .titleMenu{width:min(76vw,40dvh);margin:0;gap:2dvh;padding:0 0 3dvh}
+ .home .options{width:96%;gap:12px}
+ .home .options .action{min-height:44px;padding:7px 12px}
  .home .options .action span{justify-content:center}
- .circuit{height:clamp(136px,23vh,236px);grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}
+ .home #tools{top:max(12px,env(safe-area-inset-top));right:12px;flex-direction:column;gap:10px}
+ .home #tools .tool{width:36px;height:36px}
+ .circuit{height:clamp(126px,19dvh,208px);grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}
  .circuitHead{flex-direction:row;align-items:center;justify-content:space-between}
  .circuitHead strong{font-size:clamp(14px,4.3vw,30px)}
  .circuitHead em{font-size:clamp(6px,1.8vw,12px);padding:4px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:700px){
+ .home .mugs{display:none}
+ .home .circuit{height:auto;grid-template-rows:auto;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 }
 @media(max-width:650px){
  .mug b{font-size:clamp(11px,3.3vw,18px)}
@@ -309,7 +316,8 @@ h1{width:100%;transform:rotate(-3deg);font:400 20cqw/.95 Display}
  .options{gap:10px;width:90%}
  .options .action{min-height:30px;padding:4px 12px}
  .options .action span{font-size:13px}
- .home .background{bottom:88px}
+ .home #tools .tool{width:30px;height:30px}
+ .home #tools{right:10px;top:10px;gap:8px}
  .circuit{height:88px}
  .mug small{display:none}
  .fight .hud{top:3%;width:65%;left:46%}

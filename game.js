@@ -52,9 +52,10 @@ function home(){
   paused=false;bout=null;dress(profile);
   const circuit=roster.slice(expertStart).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
   const status=profile.wins>=roster.length?'Circuit cleared':profile.wins>=expertStart?'Unlocked · '+(profile.wins-expertStart)+' / 4 beaten':'Locked · '+(expertStart-profile.wins)+(profile.wins===expertStart-1?' win':' wins')+' to go';
-  page('home',`<section class="titleMenu">
-    <h1 aria-label="Based Punch Out!!">
-      <span class="logo top" data-text="BASED">BASED</span>
+  page('home',`<div class="titleStage">
+  <section class="titleMenu">
+    <h1 aria-label="Chud Punch Out!!">
+      <span class="logo top" data-text="CHUD">CHUD</span>
       <span class="logo bottom" data-text="PUNCH OUT!!">PUNCH OUT!!</span>
     </h1>
     <div class="options">
@@ -63,6 +64,9 @@ function home(){
       ${btn('guide','How to play','controls')}
     </div>
   </section>
+  <div class="poster"><img src="./assets/title.webp?v=0.8.0" width="1254" height="1254"
+    alt="Expert Circuit fighters Clavicular, Nick Fuentes, Andrew Tate and Sneako" draggable="false"></div>
+  </div>
   <button class="circuit" data-go="ladder" aria-label="Expert Circuit, ${status}. Open the fight card">
     <span class="circuitHead"><strong>Expert Circuit</strong><em>${status}</em></span>
     <span class="mugs">${circuit}</span>

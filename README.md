@@ -1,6 +1,6 @@
-# Based Punch Out!!
+# Chud Punch Out!!
 
-**[▶ Play Based Punch Out!!](https://markopetrins.github.io/based-punch-out-play/)**
+**[▶ Play Chud Punch Out!!](https://markopetrins.github.io/based-punch-out-play/)**
 
 Win six bouts to unlock the four opponents in the Expert Circuit. Each fight has a fictional parody intro, a signature move, a final knockdown and a replayable ending.
 
