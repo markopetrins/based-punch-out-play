@@ -1,4 +1,4 @@
-import {frames,pivots} from './frames.js?v=0.3.0';
+import {frames,pivots} from './frames.js?v=0.4.0';
 const clip=t=>Math.max(0,Math.min(1,t));
 export function ease(t){t=clip(t);return t*t*(3-2*t)}
 function key(t,points){
@@ -16,6 +16,13 @@ export function gloveAt({id,x,y}){
  return [x+(gx-pivots[id])/4,y+(gy-frames[id][3])/4];
 }
 const round=value=>Math.round(value*4)/4;
+// The first 112 frames belong to the base atlas. The second atlas has four
+// guard poses per fighter, then four frames for each Expert signature.
+export const guardFrame=(foe,high,impact)=>112+foe*4+(high?0:2)+Number(impact);
+export const superFrame=(foe,phase)=>156+(foe-7)*4+phase;
+export function storyFrame(foe,pose){
+ return foe>=7&&pose>=6?superFrame(foe,pose===6?1:3):14+foe*8+pose;
+}
 export function fighterMotion(b,still=false){
  const tick=Math.floor(b.elapsed*60),foe=b.foe.id;
  const beat=still?0:Math.round(5*Math.sin(tick*Math.PI/(4*(5+foe%3))))/4;
@@ -34,7 +41,7 @@ export function fighterMotion(b,still=false){
  let frame=hurt?3:attacking?(b.special?7:2):pull>.18?(b.special?6:1):
    a.force>.07?1:dizzy?4:0;
  a.x=round(5+sign*(pull*5-a.force*6)+hurt*b.impactSide*4+(dizzy?beat:0));
- a.y=round(66+beat+pull*2+a.force*(b.low?14:10)+hurt*(b.lastHigh?-3:2)+(dizzy?2:0)-2*b.parry/.12);
+ a.y=round(66+beat+pull*2+a.force*(b.low?14:10)+hurt*(b.lastHigh?-3:2)+(dizzy?2:0)-1.5*b.parry/.18);
  a.step=round(sign*(pull*2-a.force*3));
  a.floor=101+round(a.force*(b.low?12:9));
  // The straight extends right and specials lead with the opposite glove.
@@ -48,7 +55,8 @@ export function fighterMotion(b,still=false){
  const slip=b.slip,duck=b.crouch;
  const stagger=b.hurt>0&&!b.blocked;
  const punch=b.high?(left?9:103):left?6:7;
- const target=[a.x+(left?-3:2),a.y-(b.high?32:12)];
+ const lowBlock=b.parry>0&&!b.blockHigh&&['guard','recover'].includes(b.state);
+ const target=[a.x+(left?-3:2),a.y-(b.high?32:lowBlock?7:12)];
  const incoming=[-10+sign*4,b.low?97:71];
  let hx=-20+slip*24+Math.abs(slip)*15,hy=112-beat+duck*16+Math.abs(slip)*5;
  h.id=!still&&tick%84>=74?102:0;h.step=round(slip*3);
@@ -82,6 +90,22 @@ export function fighterMotion(b,still=false){
  }
  if(b.state==='end'&&b.win){h.id=13;hx=-23;hy=110}
  a.id=14+foe*8+frame;a.floorPose=frame===5;
+ if(!hurt&&b.signature){
+   const phase=strike?3:b.left<=.22?2:age<b.duration*.33?0:1;
+   a.phase=phase;
+   a.id=superFrame(foe,phase);
+   // Props extend to screen right in the sheet. Aim them at the player's
+   // starting lane on the left even if the warning switches direction.
+   a.flip=foe!==7;
+   a.x=round(5+sign*(pull*2-a.force*4));
+   a.y=round(66+beat+a.force*4);
+   a.floor=101+round(a.force*4);
+ }else if(!hurt&&(b.state==='guard'||b.state==='recover')){
+   const closed=!b.opening;
+   const high=b.parry>0?b.blockHigh:closed?b.lastHigh!==false:b.opening==='body';
+   a.id=guardFrame(foe,high,closed||b.parry>0);
+   a.x+=round((left?1:-1)*b.parry*7);
+ }
  h.x=round(hx);h.y=round(hy);h.floor=148;h.floorPose=h.id===12;
  return {a,h,target,incoming};
 }

@@ -1,10 +1,11 @@
-import {pivots,spriteBank} from './boxers.js?v=0.3.0';
-import {fighterMotion} from './motion.js?v=0.3.0';
+import {pivots,spriteBank} from './boxers.js?v=0.4.0';
+import {fighterMotion} from './motion.js?v=0.4.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const atlas=new Image();
+const atlas=new Image(),extra=new Image();
+extra.src='./assets/defense.png';
 atlas.src='./assets/fighters-hd.png';
 let sprites;
-export const ready=atlas.decode().then(()=>{sprites=spriteBank(atlas)});
+export const ready=Promise.all([atlas.decode(),extra.decode()]).then(()=>{sprites=spriteBank(atlas,extra)});
 export function dress(colors){sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
@@ -36,7 +37,7 @@ export function spark(type,damage,b){
  const frame=fighterMotion(b,reduced);
  const [x,y]=hit?frame.incoming:frame.target;
  shake=reduced?0:type==='smash'?3:type==='block'?0:1.5;
- fx.push({x,y,t:0,damage,power:type==='smash',color:type==='block'?'#80e5ff':hit?'#ff625b':'#ffe348'});
+ fx.push({x,y,t:0,damage,blocked:type==='block'&&!hit,power:type==='smash',color:type==='block'?'#80e5ff':hit?'#ff625b':'#ffe348'});
 }
 export function clearFX(){fx=[];shake=0}
 function effects(dt){
@@ -53,6 +54,14 @@ function effects(dt){
     }
    }
    if(t<.075){ctx.fillStyle='#ffffde';ctx.fillRect(x-4,y-1,9,3);ctx.fillRect(x-1,y-5,3,11)}
+  }
+  if(p.blocked&&t<.36){
+    ctx.save();
+    ctx.font='4px Pixel';ctx.fillStyle='#a4f6ff';
+    ctx.strokeStyle='#071838';ctx.lineWidth=1.25;
+    const at=y-6-(reduced?0:Math.round(t*13));
+    ctx.strokeText('BLOCK',x+8,at);ctx.fillText('BLOCK',x+8,at);
+    ctx.restore();
   }
   if(damage){
     ctx.save();ctx.fillStyle=color;ctx.globalAlpha=Math.min(1,2.6-t*4);
@@ -71,6 +80,46 @@ function character(c,id,p){
  const trim=id===-1&&!p.floorPose&&p.id!==11?(p.id===3?11:19):0;
  c.drawImage(s,0,0,s.width,s.height-trim,-pivots[p.id]/4,-s.height/4,s.width/4,(s.height-trim)/4);
  c.restore();
+}
+// Project the effect from the prop toward the player's lane. The burst
+// reaches the target at contact and dissipates before the next windup.
+function signatureFX(a,b){
+ if(a.phase===undefined||a.phase<2||reduced)return;
+ const striking=b.state==='strike',t=striking?b.duration-b.left:-b.left;
+ const flight=Math.min(1,Math.max(0,1+t/.22));
+ const foe=b.foe.id,side=b.fromLeft?-1:1;
+ const x=a.x-(foe===8?9:foe===9?5:0),y=a.y-(foe===8?30:24);
+ const dx=-14+side*5-x,dy=(b.low?90:68)-y;
+ ctx.save();
+ ctx.globalAlpha=Math.max(0,1-Math.max(0,t)*3.3);
+ const dot=(x,y,c,size)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),size,size)};
+ if(foe===7){
+  for(let i=0;i<32;i++){
+   const u=i*Math.PI/16,r=18+flight*13+Math.max(0,t)*60;
+   for(let j=0;j<4;j++)dot(x+Math.cos(u)*(r+j),y+Math.sin(u)*(r+j),j?'#ffce20':'#fffbd1',1);
+  }
+ }else if(foe===8){
+  for(let k=0;k<3;k++){
+   const f=Math.max(0,flight-.27*k),r=Math.max(1,2+f*7+t*13);
+   if(!f)continue;
+   for(let i=0;i<36;i++){
+    const u=i*Math.PI/18;
+    dot(x+dx*f+Math.cos(u)*r,y+dy*f+Math.sin(u)*r*.65,i%2?'#cbddff':'#f6faff',1.5);
+   }
+  }
+ }else if(foe===9){
+  for(let i=0;i<74;i++){
+   const f=flight*(i+1)/74,spread=f*(10+18*Math.max(t,0));
+   dot(x+dx*f+Math.sin(i*7+t*17)*spread,y+dy*f+Math.cos(i*3)*spread*.6,
+     ['#ff8e17','#ffe75d','#ff5326'][i%3],i%3===0?1.75:1);
+  }
+ }else{
+  for(let i=0;i<28;i++){
+   const u=(flight-i*.012)*2.15-.5;
+   for(let k=0;k<3;k++)dot(a.x-Math.sin(u)*(23+k*3),a.y-11+Math.cos(u)*(21+k*2),k===1?'#ffda51':'#f9ffe8',1);
+  }
+ }
+ ctx.restore();
 }
 export function paint(b,dt){
  const W=canvas.width,H=canvas.height;
@@ -99,5 +148,6 @@ export function paint(b,dt){
    layer.globalAlpha=1;layer.globalCompositeOperation='source-over';
  }
  ctx.drawImage(hero,-63,24,126,124);
+ signatureFX(a,b);
  effects(dt);
 }

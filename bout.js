@@ -5,7 +5,7 @@ export class Bout {
     this.hp=100; this.rival=100; this.charge=0; this.time=180;
     this.kd=0; this.downs=0; this.pattern=0; this.moves=0; this.elapsed=0;
     this.hurt=0; this.hit=0; this.swing=0; this.chain=0; this.slip=0; this.crouch=0;
-    this.impactSide=1; this.freeze=0; this.blockDepth=0; this.parry=0;
+    this.blockHigh=false;this.impactSide=1; this.freeze=0; this.blockDepth=0; this.parry=0;
     this.finishTime=0; this.rise=0;
     this.keys=new Set(); this.start('bell',1.35);
   }
@@ -14,6 +14,13 @@ export class Bout {
   }
   get cue(){return this.fromLeft?'RIGHT':'LEFT'}
   get weak(){return (this.pattern+this.foe.id)%2?'head':'body'}
+  // Shared by collision, pose selection and the HUD.
+  get opening(){
+    if(this.state==='open')return 'both';
+    if(this.state==='guard'&&!this.chipped)return this.weak;
+    return null;
+  }
+  get signature(){return this.foe.id>=7&&this.special&&(this.state==='wind'||this.state==='strike')}
   get chained(){return this.foe.pattern[this.pattern]==='+'}
   press(key){
     if(this.keys.has(key))return;
@@ -37,16 +44,19 @@ export class Bout {
     this.pending=false;
     const power=this.arm==='power';
     let damage=0;
-    if(this.state==='open'){
+    if(this.opening==='both'){
       damage=power?46:this.high?15:12;
       if(this.chain&&this.arm!==this.lastArm)damage+=6;
       this.lastArm=this.arm;
       if(power||++this.chain>=2)this.start('recover',.48);
-    } else if(this.state==='guard'&&!this.chipped&&(power||this.weak===(this.high?'head':'body'))){
+    } else if(this.opening&&(power||this.opening===(this.high?'head':'body'))){
       damage=power?30:7;this.chipped=true;
     }
-    if(!damage){this.parry=.12; this.emit('block');return}
-    this.rival=Math.max(0,this.rival-damage);
+    if(!damage){
+      this.parry=.18;this.blockHigh=this.high;this.freeze=2/60;
+      this.emit('block',0);return;
+    }
+    this.parry=0;this.rival=Math.max(0,this.rival-damage);
     this.hit=this.hitTime=power?.36:.18;
     this.impactSide=this.arm==='jab'?1:-1; this.lastHigh=this.high;
     this.freeze=power?6/60:2/60;
@@ -66,7 +76,7 @@ export class Bout {
     this.win=win;this.reason=reason;this.start('end',0);this.emit(win?'victory':'loss');
   }
   guard(t){
-    this.start('guard',t);this.chipped=false;this.chain=0;
+    this.start('guard',t);this.chipped=false;this.parry=0;this.chain=0;
   }
   wind(){
     if(this.pattern>=this.foe.pattern.length)this.pattern=0;
@@ -79,11 +89,13 @@ export class Bout {
     if(this.foe.id===3&&this.downs)wind-=.12;
     if(this.foe.id===8&&!this.fromLeft)wind+=.21;
     if(this.foe.id===9&&this.pattern%2)wind+=.14;
+    // Reserve enough time to read the prop and the final feint.
+    if(this.foe.id>=7&&this.special)wind+=.36;
     this.start('wind',wind);
     this.emit('warn');
   }
   strike(){
-    this.start('strike',.23);
+    this.start('strike',this.foe.id>=7&&this.special?.34:.23);
     const free=this.swing<=0;
     this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
       (!this.low&&this.keys.has('duck')));

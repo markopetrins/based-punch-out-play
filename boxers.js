@@ -1,5 +1,6 @@
-import {frames,pivots} from './frames.js?v=0.3.0';
-export {pivots};
+import {frames,pivots as baseAnchors} from './frames.js?v=0.4.0';
+import {poses,anchors} from './defense.js?v=0.4.0';
+export const pivots=[...baseAnchors,...anchors];
 
 // Front-facing leg variant, shorts colour, waistband width in texture pixels.
 export const cast=[
@@ -30,14 +31,42 @@ function recolour(source,fn){
  ctx.putImageData(img,0,0);
  return c;
 }
-export function spriteBank(atlas){
- const source=frames.map(f=>crop(atlas,f)),bank=source.slice();
+// A loose folded trouser silhouette from under the tunic to the boots.
+function tunban(canvas){
+ const ctx=canvas.getContext('2d');
+ const palette=['#16162e','#727295','#a7a9c9','#dedcf0','#fffdf7'];
+ for(const sign of [-1,1]){
+  for(let y=22;y<142;y++){
+   const t=(y-22)/120;
+   const x=Math.round(canvas.width/2+sign*(23+22*t));
+   const r=Math.round(25+Math.sin(Math.PI*t)*5-12*t**5);
+   for(let k=-r;k<=r;k++){
+    const u=k/r,fold=Math.sin(10*u+3*t+Math.cos(6*t))+Math.cos(18*t+u*3)*t;
+    const tone= Math.abs(k)>r-2?0:Math.abs(u)>.82?1:fold<-.85?2:fold>.3?4:3;
+    ctx.fillStyle=palette[tone];ctx.fillRect(x+k*sign,y,1,1);
+   }
+  }
+ }
+}
+export function spriteBank(atlas,extra){
+ const source=frames.map(f=>crop(atlas,f)),bank=source.concat(poses.map(f=>crop(extra,f)));
  const front=cast.map(([leg,hex])=>{
   const colour=rgb(hex);
   return recolour(source[104+leg],(d,i,r,g,b,x,y)=>{
    if(y<.39&&r-g<27&&g>32)shade(d,i,colour,(g+b)*.43);
   });
  });
+ // Continue the costume through the lower body during the signature only.
+ const suits=new Map();
+ for(const [id,colour] of [[8,'#902338'],[9,'#243661'],[10,'#f8fbff']]){
+  const tint=rgb(colour);
+  suits.set(id,recolour(source[104+cast[id][0]],(d,i,r,g,b,x,y)=>{
+   if(y>=.83||Math.max(r,g,b)<35)return;
+   const brightness=y<.38?(g+b)*.43:r*.56+g*.38;
+   shade(d,i,tint,Math.min(202,brightness));
+  }));
+ }
+ tunban(suits.get(10));
  function dress({gloves,trunks}){
   const glove=rgb(gloves),short=rgb(trunks);
   for(const id of [...Array.from({length:14},(_,i)=>i),102,103,108,109,110,111]){
@@ -56,7 +85,7 @@ export function spriteBank(atlas){
  function legs(ctx,foe,p){
   const back=foe<0;
   const pose=p.id===3?110:p.id===11||p.id===4?109:p.force>.75?111:108;
-  const s=back?bank[pose]:front[foe];
+  const s=back?bank[pose]:p.phase!==undefined&&suits.has(foe)?suits.get(foe):front[foe];
   const width=(back?110:cast[foe][2])/4*(back?1.57:2.26);
   const anchor=back&&pose===111?.68:.5;
   const overlap=back?8.5:3;

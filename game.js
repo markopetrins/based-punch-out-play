@@ -1,6 +1,7 @@
-import {roster} from './roster.js';
-import {Bout} from './bout.js';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.3.0';
+import {storyFrame} from './motion.js?v=0.4.0';
+import {roster} from './roster.js?v=0.4.0';
+import {Bout} from './bout.js?v=0.4.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.4.0';
 import {sound,audioOn} from './audio.js';
 
 const $=s=>document.querySelector(s);
@@ -39,7 +40,7 @@ function page(id,html){
   $('#announcer').textContent=main.querySelector('h1,h2')?.textContent||id;
 }
 const frame=(id,css='')=>'<canvas width="288" height="240" class="'+css+'" data-pose="'+id+'" aria-hidden="true"></canvas>';
-const foePic=(id,pose=0)=>frame(14+8*id+pose,'rival');
+const foePic=(id,pose=0)=>frame(storyFrame(id,pose),'rival');
 const close=tool('home','close','Back to title');
 function home(){
   paused=false;bout=null;dress(profile);
@@ -82,7 +83,7 @@ function locker(){
 function guide(){
   const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck a head shot'],['Space','Block for reduced damage'],['L','Star punch at full power'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
-    <p>Watch the warning and slip in the indicated direction. Wait for <b>COUNTER</b>, then alternate hands. Feints switch sides. Finish before the clock runs out.</p>
+    <p>Gloves up? Punch the body. Gloves low? Aim for the head. Slip in the final indicated direction. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
     <p>On touch screens, hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
@@ -97,7 +98,7 @@ function intro(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const start=performance.now(),actor=$('.actor canvas');
     function animate(now){
-      portrait(actor,14+rank*8+pose,(now-start)/1000);
+      portrait(actor,storyFrame(rank,pose),(now-start)/1000);
       sceneTimer=requestAnimationFrame(animate);
     }
     sceneTimer=requestAnimationFrame(animate);
@@ -131,14 +132,21 @@ function hud(){
   put('#powertext',b.charge===6?'READY':'');
   let message='',sub='',type=b.state;
   if(b.state==='bell')message=b.left>.55?'READY':'FIGHT!';
-  if(b.state==='wind'){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
-  if(b.state==='open'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Star punch ready':'Punch now'}
-  if(b.state==='guard'&&!b.chipped){message=b.weak==='body'?'BODY OPEN':'HEAD OPEN'}
+  if(b.state==='wind'||b.state==='strike'&&b.signature){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
+  if(b.opening==='both'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Star punch ready':'Punch now'}
+  if(b.state==='guard'||b.state==='recover'){
+    const touch=matchMedia('(pointer:coarse),(max-width:850px)').matches;
+    if(b.opening){
+      message=b.opening==='body'?'BODY OPEN':'HEAD OPEN';
+      sub=touch?(b.opening==='body'?'Jab or cross':'High + punch'):(b.opening==='body'?'J / K':'W + J / K');
+    }else if(!b.hit){message='GUARD UP';type='covered'}
+    if(b.parry>0){message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
+  }
   if(b.state==='floor'){message=b.kd>=3?'TKO':'GET UP!';sub=b.kd>=3?'':('Tap punches · '+b.taps+' / '+b.kd*5)}
   if(b.state==='knockdown'){message='DOWN!';sub=String(1+Math.floor((5-b.left)*2))}
   const banner=$('#banner');
-  if(banner.dataset.key!==message+sub){
-    banner.dataset.key=message+sub;banner.className=type;
+  if(banner.dataset.key!==type+message+sub){
+    banner.dataset.key=type+message+sub;banner.className=type;
     banner.innerHTML=message?'<b>'+message+'</b>'+(sub?'<small>'+sub+'</small>':''):'';
   }
 }

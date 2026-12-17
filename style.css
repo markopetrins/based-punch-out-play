@@ -127,7 +127,9 @@ fieldset{border:none;margin:20px 0;padding:0}
 #banner small{background:#10112b;padding:6px 14px;margin-top:5px;font-size:clamp(16px,1.55vw,29px);text-transform:uppercase}
 #banner.wind b{background:#ec2543;padding:6px 12px;color:white}
 #banner.open b{color:#45ffbc}
-#banner.guard b{font-size:clamp(15px,1.65vw,27px);color:#fff}
+#banner.guard b,#banner.covered b{font-size:clamp(16px,1.85vw,30px);padding:5px 11px;background:#071438;border:2px solid currentColor;color:#55ffd2;-webkit-text-stroke:0}
+#banner.covered b{color:#8adeff}
+#banner.strike b{color:#ffdf42}
 #banner.bell{top:39%;left:10%;width:80%}
 #banner.bell b{font-size:clamp(45px,8vw,130px)}
 .fightKeys{position:absolute;bottom:2%;right:2%;display:flex;gap:14px;font-size:15px;text-shadow:1px 2px 3px black;background:#060925c9;padding:9px 15px}
