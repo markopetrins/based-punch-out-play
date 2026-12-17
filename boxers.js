@@ -1,11 +1,11 @@
-import {frames,pivots as baseAnchors} from './frames.js?v=0.7.0';
-import {poses,anchors} from './defense.js?v=0.7.0';
+import {frames,pivots as baseAnchors} from './frames.js?v=0.9.0';
+import {poses,anchors} from './defense.js?v=0.9.0';
 export const pivots=[...baseAnchors,...anchors];
 
 // Front-facing leg variant, shorts colour, waistband width in texture pixels.
 export const cast=[
  [0,'#fdf4ef',87],[3,'#edf3ff',97],[2,'#159955',88],
- [0,'#d32242',90],[3,'#f9f4e8',87],[1,'#cb1a42',85],
+ [0,'#292639',85],[0,'#d32242',90],[3,'#f9f4e8',87],
  [0,'#1c9b54',94],[0,'#353046',87],
  [3,'#3747b5',84],[1,'#ce2236',85]
 ];

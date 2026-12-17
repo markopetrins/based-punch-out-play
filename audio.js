@@ -39,8 +39,8 @@ export function filmSound(cue){
   case 'mute':chirp(480,55,.32,.18,'square');break;
   case 'cash':case 'message':case 'chime':case 'rise':
    [660,880,1320].forEach((n,i)=>chirp(n,n,.27,.15,'triangle',i*.09));break;
-  case 'sing':case 'run':case 'club':
-   (cue==='club'?[110,220,165,220]:cue==='run'?[330,392,440,523]:[523,659,784,880])
+  case 'run':case 'club':
+   (cue==='club'?[110,220,165,220]:[330,392,440,523])
     .forEach((n,i)=>chirp(n,n*1.02,.32,.16,'square',i*(cue==='run'?.16:.3)));break;
   case 'siren':chirp(490,820,.65);chirp(820,490,.65,.13,'triangle',.48);break;
   case 'bars':case 'click':case 'catch':

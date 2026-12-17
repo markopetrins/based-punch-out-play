@@ -1,4 +1,13 @@
 // A storyboard beat is [sprite pose, speaker, caption]. All dialogue is fictional.
+// End time, expression, speaker and line. The dialogue clock starts at contact.
+const rationalize=[
+ [2.1,4,'Asmongold','Wait. Wait, wait, wait. Time out.'],
+ [4.8,5,'Asmongold','What the hell am I even doing here?'],
+ [7.2,8,'Asmongold','Okay, so I hit you back. Then what?'],
+ [8.9,9,'You','I hit you again.'],
+ [12,6,'Asmongold','Right. So the better I do, the longer I have to be here.'],
+ [14.6,7,'Asmongold','That’s literally pointless. I’m going home.']
+];
 export const roster = [
  ['Ryan Garcia','Speedster','Lightning Flurry','LRlRL',.92,10,1,[
   [0,'Ringside','The opening bell is still uploading. Ryan has already thrown three punches.'],
@@ -12,6 +21,10 @@ export const roster = [
   [0,'Ringside','Tonight\u2019s purse includes a small fee for every punch that misses.'],
   [6,'Mayweather','I take cash, card, and desperate swings.'],
   [1,'Your corner','Aim carefully. We parked in a paid lot.']]],
+ ['Asmongold','The Streamer','Rationalize','',0,0,1,[
+  [0,'Ringside','Asmongold has one question about tonight’s contract.'],
+  [2,'Asmongold','Hold on. How am I supposed to use a mouse with these on?'],
+  [1,'Your corner','His hands are down. Pick your shot.']],rationalize],
  ['Hasan Piker','The Livestreamer','Dog Zap','LrRL+lR',.75,11,2,[
   [0,'Ringside','A golden retriever has taken the best seat in the house.'],
   [6,'Piker','Chat, why is the remote in my glove?'],
@@ -20,10 +33,6 @@ export const roster = [
   [6,'Ringside','A contract slides under the ropes. It has a thumbnail and a shocked face.'],
   [1,'Paul','Before we touch gloves, this round is sponsored by\u2026'],
   [7,'Referee','I\u2019m skipping this ad in five. Four. Three.']]],
- ['Manny Pacquiao','The Southpaw Legend','Lightning Flurry','l+Rr+LLr',.64,11,2,[
-  [0,'Ringside','Manny\u2019s corner wheels in a karaoke machine.'],
-  [6,'Pacquiao','Pick a song. I\u2019ll take the high notes.'],
-  [7,'Your corner','You\u2019re on percussion. Try to dodge the beat.']]],
  ['Clavicular','The Genetic Freak','Super Mog','F+RlfrL',.68,12,2,[
   [0,'Ringside','Clavicular has called a timeout to adjust the overhead lighting.'],
   [6,'Clavicular','Two degrees to the left. Now my jaw has home-field advantage.'],
@@ -40,7 +49,7 @@ export const roster = [
   [6,'Ringside','Sneako steps into the ring in a white perahan tunban, carrying a rolled prayer mat.'],
   [6,'Sneako','Get the wide angle. I need the whole swing in the shot.'],
   [7,'Your corner','Watch the fringe. If he rolls his shoulder, get out of the way.']]]
-].map(([name,title,special,pattern,wind,damage,lives,story],id)=>({id,name,title,special,pattern,wind,damage,lives,story}));
+].map(([name,title,special,pattern,wind,damage,lives,story,dialogue],id)=>({id,name,title,special,pattern,wind,damage,lives,story,dialogue}));
 
 export const expertStart=roster.findIndex(r=>r.name==='Clavicular');
 export function careerWins(saved){

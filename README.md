@@ -2,7 +2,7 @@
 
 **[▶ Play Chud Punch Out!!](https://markopetrins.github.io/based-punch-out-play/)**
 
-Win six bouts to unlock the four opponents in the Expert Circuit. Each fight has a fictional parody intro, a signature move, a final knockdown and a replayable ending.
+Win six bouts to unlock the four opponents in the Expert Circuit. Each bout has a fictional parody intro, a signature move and a replayable ending. In bout four, land one punch to trigger Asmongold’s Rationalize walkout and post-fight stream.
 
 | Action | Keyboard | Phone |
 | --- | --- | --- |

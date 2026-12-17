@@ -1,4 +1,4 @@
-import {frames,pivots} from './frames.js?v=0.7.0';
+import {frames,pivots} from './frames.js?v=0.9.0';
 const clip=t=>Math.max(0,Math.min(1,t));
 export function ease(t){t=clip(t);return t*t*(3-2*t)}
 function key(t,points){
@@ -28,7 +28,7 @@ export function fighterMotion(b,still=false){
  const beat=still?0:Math.round(5*Math.sin(tick*Math.PI/(4*(5+foe%3))))/4;
  const sign=b.fromLeft?-1:1;
  const wind=b.state==='wind',strike=b.state==='strike',age=b.duration-b.left;
- const enemyDown=b.state==='knockdown'||b.state==='end'&&b.win;
+ const enemyDown=b.state==='knockdown'||b.state==='end'&&b.win&&!b.foe.dialogue;
  const playerDown=b.state==='floor'||b.state==='end'&&!b.win&&b.hp===0;
  const a={},h={};
  // Readable anticipation, quick extension, two held contact poses, recovery.
@@ -37,7 +37,7 @@ export function fighterMotion(b,still=false){
  a.force=wind?key(.117-b.left,[0,0,.06,.21,.117,1]):
    strike?key(age,[0,1,.055,1,.14,.57,.23,0]):0;
  const hurt=b.hit>0?key(b.hitTime-b.hit,[0,.4,.052,1,b.hitTime*.55,.84,b.hitTime,0]):0;
- const dizzy=b.state==='open'&&b.left>.1;
+ const dizzy=!b.foe.dialogue&&b.state==='open'&&b.left>.1;
  const attacking=a.force>.32;
  let frame=hurt?3:attacking?(b.special?7:2):pull>.18?(b.special?6:1):
    a.force>.07?1:dizzy?4:0;
@@ -97,7 +97,23 @@ export function fighterMotion(b,still=false){
  }
  if(b.state==='end'&&b.win){h.id=13;hx=-23;hy=110}
  a.id=14+foe*8+frame;a.floorPose=frame===5;
- if(b.zap){
+ if(b.foe.dialogue&&!hurt){
+   // This fighter uses his four guard slots for extra speaking expressions.
+   const line=b.line;
+   let pose=line?line[1]:0;
+   if(line&&!still&&line[2]!=='You'){
+     const remaining=line[0]-age;
+     if(remaining<.48)pose=pose===7?11:pose===6?10:9;
+     else if(pose===8&&Math.floor(age*6)%3===0)pose=0;
+   }
+   a.id=pose<8?storyFrame(foe,pose):guardFrame(foe,true,false)+pose-8;
+   if(b.state==='walkout'){
+     a.walk=age/b.duration;
+     a.id=176+(still?0:Math.floor(age*7)%4);
+     a.floorPose=true;a.y=a.floor;
+   }
+   a.hidden=b.state==='end'&&b.win;
+ }else if(b.zap){
    a.id=storyFrame(foe,strike||b.left<.19?7:6);
    a.x=5;a.y=66+beat;a.floor=101;a.flip=false;a.force=0;
  }else if(!hurt&&b.signature){

@@ -1,11 +1,11 @@
-import {gestures} from './gestures.js?v=0.7.1';
-import {storyFrame} from './motion.js?v=0.7.1';
-import {roster,careerWins,expertStart} from './roster.js?v=0.7.1';
-import {Bout} from './bout.js?v=0.7.1';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.7.2';
-import {sound,audioOn,filmSound} from './audio.js?v=0.7.0';
-import {endings,clock} from './endings.js?v=0.7.0';
-import {preloadFilm,drawFilm} from './film.js?v=0.7.0';
+import {gestures} from './gestures.js?v=0.9.0';
+import {storyFrame} from './motion.js?v=0.9.0';
+import {roster,careerWins,expertStart} from './roster.js?v=0.9.0';
+import {Bout} from './bout.js?v=0.9.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.9.0';
+import {sound,audioOn,filmSound} from './audio.js?v=0.9.0';
+import {endings,clock} from './endings.js?v=0.9.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.9.0';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');
@@ -64,7 +64,7 @@ function home(){
       ${btn('guide','How to play','controls')}
     </div>
   </section>
-  <div class="poster"><img src="./assets/title.webp?v=0.8.0" width="1254" height="1254"
+  <div class="poster"><img src="./assets/title.webp?v=0.9.0" width="1254" height="1254"
     alt="Expert Circuit fighters Clavicular, Nick Fuentes, Andrew Tate and Sneako" draggable="false"></div>
   </div>
   <button class="circuit" data-go="ladder" aria-label="Expert Circuit, ${status}. Open the fight card">
@@ -132,6 +132,10 @@ function fight(){
     <div id="banner" role="status"></div>
     <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK / BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
     <div class="touchTips"><span>Tap to punch</span><span>↑ Head</span><span>↔ Slip</span><span>Hold to guard</span></div>
+    ${roster[rank].dialogue?`<aside id="argument" hidden>
+      <div role="status" aria-atomic="true"><em id="speaker"></em><p id="line"></p></div>
+      <button class="skip" data-go="skip-talk">Skip talk ▶</button>
+    </aside>`:''}
     <div id="overlay"></div>`);
   touchInput=gestures(bout);
   hud();
@@ -165,6 +169,19 @@ function hud(){
       sub=touch?(b.opening==='body'?'Tap left or right':'Swipe up'):(b.opening==='body'?'J / K':'W + J / K');
     }else if(!b.hit){message='GUARD UP';type='covered'}
     if(b.parry>0){message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
+  }
+  if(b.foe.dialogue){
+    const line=b.line;
+    $('#argument').hidden=!line||b.hit>0;
+    if(line){
+      put('#speaker',line[2]+' · '+b.foe.special);
+      put('#line',line[3]);
+    }
+    if(b.state==='open'){
+      message='WIDE OPEN';
+      sub=matchMedia('(pointer:coarse),(max-width:850px)').matches?'Tap to punch':'J / K';
+    }
+    if(b.state==='end'&&b.win)message='WALKOUT';
   }
   if(b.state==='floor'){message=b.kd>=3?'TKO':'GET UP!';sub=b.kd>=3?'':('Tap punches · '+b.taps+' / '+b.kd*5)}
   if(b.state==='knockdown'){message='DOWN!';sub=String(1+Math.floor((5-b.left)*2))}
@@ -250,6 +267,7 @@ function act(el){
     case 'pause':pause();break;
     case 'watch':if(rank<profile.wins)showMovie(ladder);break;
     case 'replay':if(bout?.win)showMovie(result);break;
+    case 'skip-talk':if(!paused)bout?.leaveRing();break;
     case 'skip-film':movie?.finish();break;
     case 'toggle-film':toggleMovie();break;
     case 'advance':rank=Math.min(roster.length-1,rank+1);ladder();break;

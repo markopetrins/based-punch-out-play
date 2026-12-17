@@ -1,4 +1,4 @@
-import {expertStart} from './roster.js?v=0.7.1';
+import {expertStart} from './roster.js?v=0.9.0';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 export class Bout {
   constructor(foe, event=()=>{}) {
@@ -21,11 +21,20 @@ export class Bout {
     if(this.state==='guard'&&!this.chipped)return this.weak;
     return null;
   }
-  get zap(){return this.foe.id===3&&this.special&&['wind','strike'].includes(this.state)}
+  get line(){
+    if(this.state!=='talk')return null;
+    const age=this.duration-this.left;
+    return this.foe.dialogue.find(([until])=>age<until);
+  }
+  leaveRing(){
+    if(this.state!=='talk')return;
+    this.start('walkout',2.8);
+  }
+  get zap(){return this.foe.special==='Dog Zap'&&this.special&&['wind','strike'].includes(this.state)}
   get signature(){return this.foe.id>=expertStart&&this.special&&(this.state==='wind'||this.state==='strike')}
   get chained(){return this.foe.pattern[this.pattern]==='+'}
   press(key){
-    if(this.keys.has(key))return;
+    if(this.keys.has(key)||this.state==='talk'||this.state==='walkout')return;
     this.keys.add(key);
     if(!['jab','cross','power'].includes(key))return;
     if(this.state==='floor'){
@@ -64,7 +73,11 @@ export class Bout {
     this.freeze=power?6/60:2/60;
     if(!power)this.charge=Math.min(6,this.charge+1);
     this.emit(power?'smash':'punch',damage);
-    if(!this.rival)this.fall(false);
+    if(this.foe.dialogue){
+      this.keys.clear();
+      this.special=true;
+      this.start('talk',this.foe.dialogue.at(-1)[0]);
+    }else if(!this.rival)this.fall(false);
   }
   fall(us){
     this.hit=this.hurt=0;this.pending=false;
@@ -92,12 +105,12 @@ export class Bout {
     this.fromLeft=this.feint?!startsLeft:startsLeft;
     this.special=++this.moves%3===2||this.feint;
     let wind=this.foe.wind+(this.feint?.31:0);
-    if(this.foe.id===3&&this.downs)wind-=.12;
+    if(this.foe.special==='Dog Zap'&&this.downs)wind-=.12;
     if(this.foe.id===7&&!startsLeft)wind+=.21;
     if(this.foe.id===8&&this.pattern%2)wind+=.14;
     // Reserve enough time to read the prop.
     if(this.foe.id>=expertStart&&this.special)wind+=.36;
-    if(this.foe.id===3&&this.special)wind+=.42;
+    if(this.foe.special==='Dog Zap'&&this.special)wind+=.42;
     // A new punch in a combo can switch sides. Allow time to reverse.
     if(this.state==='strike'&&this.fromLeft!==previousSide)wind=Math.max(.8,wind);
     this.start('wind',wind);
@@ -137,14 +150,15 @@ export class Bout {
     this.elapsed+=dt;
     this.left-=dt;
     const onMat=this.state==='floor'||this.state==='knockdown';
-    if(!onMat&&this.state!=='bell'){
+    const scripted=this.state==='talk'||this.state==='walkout';
+    if(!onMat&&!scripted&&this.state!=='bell'){
       this.time=Math.max(0,this.time-dt);
       if(!this.time)return this.end(false,'Time expired');
     }
     this.hit=Math.max(0,this.hit-dt);
     this.hurt=Math.max(0,this.hurt-dt);
     this.swing=Math.max(0,this.swing-dt);
-    const motion=!onMat&&!this.swing&&!this.hurt;
+    const motion=!scripted&&!onMat&&!this.swing&&!this.hurt;
     const target=motion?Number(this.keys.has('right'))-Number(this.keys.has('left')):0;
     this.slip+=(target-this.slip)*(1-Math.exp(-dt*19));
     this.crouch+=(Number(motion&&this.keys.has('defend')&&!(this.low&&['wind','strike'].includes(this.state)))-this.crouch)*(1-Math.exp(-dt*22));
@@ -164,7 +178,12 @@ export class Bout {
     }
     if(this.left>0)return;
     switch(this.state){
-      case 'bell': this.guard(1.16);this.emit('bell');break;
+      case 'bell':
+        if(this.foe.dialogue)this.start('open',this.time);
+        else this.guard(1.16);
+        this.emit('bell');break;
+      case 'talk':this.leaveRing();break;
+      case 'walkout':this.end(true,'Walkout');break;
       case 'guard':this.wind();break;
       case 'wind':this.strike();break;
       case 'strike':

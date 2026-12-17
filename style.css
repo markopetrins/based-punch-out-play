@@ -326,3 +326,20 @@ h1{width:100%;transform:rotate(-3deg);font:400 20cqw/.95 Display}
  .fight #tools{gap:4px;right:6px}
  .fight #tools .tool{width:26px;height:26px}
 }
+
+/* Rationalize takes over the control hints during the ring conversation. */
+#argument:not([hidden]){
+ position:absolute;bottom:max(3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94%,860px);
+ padding:14px 20px;background:#090a20f7;border:3px solid #909bcb;border-left:6px solid #ffbd26;
+ box-shadow:0 5px 0 #050616;color:white;
+}
+#argument em{font-size:clamp(9px,1.1vw,14px)}
+#argument p{font-size:clamp(19px,2.2vw,32px);line-height:1.15;margin-top:5px}
+#argument .skip{flex:none;font-size:16px;color:#ffe18a}
+.fight main:has(#argument:not([hidden])) :is(.fightKeys,.touchTips){display:none}
+@media(max-width:560px),(max-height:490px){
+ #argument:not([hidden]){padding:8px 11px;gap:6px}
+ #argument .skip{padding:4px;font-size:14px}
+ #argument p{font-size:18px}
+}

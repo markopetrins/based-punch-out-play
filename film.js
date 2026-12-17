@@ -1,15 +1,16 @@
-import {reel} from './reel.js?v=0.7.0';
+import {reel} from './reel.js?v=0.9.0';
 const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  img.src='./assets/'+name+'.webp?v=0.7.0';
+  img.src='./assets/'+name+'.webp?v=0.9.0';
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
  return loaded.get(name);
 }
 export function preloadFilm(id){
- return Promise.all([texture('actors'),texture('arena'),id>=6||id===3?texture('locations'):null,id===6?texture('rescue'):null])
+ if(id===3)return texture('stream').then(stream=>[stream]).catch(()=>null);
+ return Promise.all([texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,id===6?texture('rescue'):null])
    .catch(()=>null);
 }
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -21,7 +22,9 @@ const {round,sin,cos,PI}=Math;
 
 // The canvas is a 640 × 360 stage. All actors are grounded at the feet.
 // Pose changes use hand-timed sprite cells. Camera cuts separate locations.
-export function drawFilm(c,[actors,arena,locations,rescue],id,t){
+export function drawFilm(c,images,id,t){
+ if(id===3)return streamScene(c,images[0],t);
+ const [actors,arena,locations,rescue]=images;
  c.imageSmoothingEnabled=false;
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))};
  const text=(label,x,y,size,col='#ffdf41')=>{
@@ -81,41 +84,32 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
    const x=(67*i+sin(a*5+i)*32)%640,y=((165+i%7*10)*a)%399-24;
    box(x,y,31,15,'#07513d');box(x+2,y+2,27,11,'#91ef95');box(x+12,y+3,7,9,'#1a895f');
   }
- }else if(id===3){
+ }else if(id===4){
   // The escort crosses the ring, tunnel and finally the runway.
   if(t>=6.6)scene(3);
   else if(t>=4.4)scene(2);
   if(t<8.7){
    const x=t<4.4?tween(t,1.55,4.4,280,737):t<6.6?tween(t,4.4,6.6,-30,688):tween(t,6.6,8.7,-32,516);
    const size=t<4.4?207:t<6.6?186:148;
-   if(t>=6.6){sprite(62,487,214,106,false);text('ISTANBUL   /   FINAL CALL',320,43,15)}
+   if(t>=6.6){sprite(60,487,214,106,false);text('ISTANBUL   /   FINAL CALL',320,43,15)}
    else if(t<1.55||t>=4.4)text('ASMONGOLD!',Math.min(525,Math.max(113,x)),68,17);
    for(let i=0;i<6;i++){
     if(i===3)sprite(54+Math.floor(t*6)%2,x,feet-step(t),size);
     const dir=i%2?1:-1,offset=dir*(81+25*(i%3)+tween(t,0,1.45,310,0));
-    sprite(60,x+offset+sin(t*14+i)*6,feet+(i-3)*9-step(t+i*.07),size*(.34+i*.035));
+    sprite(58,x+offset+sin(t*14+i)*6,feet+(i-3)*9-step(t+i*.07),size*(.34+i*.035));
    }
   }else{
    const u=phase(t,8.7,11);
-   sprite(62,96+685*u*u,244-225*u*u,78,false);
+   sprite(60,96+685*u*u,244-225*u*u,78,false);
    text('TURKEY   /   DEPARTED',320,52,19);
    text('ASMONGOLD…',320,306,18,'#ffffff');
   }
- }else if(id===4){
+ }else if(id===5){
   sprite(t<1.1?56:57,320,feet,252+bob);
   if(t>2.4){
    const y=tween(t,2.4,2.64,-60,151);
    box(147,y,346,67,'#080b2b');box(151,y+4,338,59,'#f42d52');
    text('AD SKIPPED',320,y+44,24,'white');stars(478,y+40,t-2.61);
-  }
- }else if(id===5){
-  sprite(t<1.2?58:59,320,feet,252+bob*2);
-  if(t>1.2)for(let i=0;i<9;i++){
-   const u=((t-1.2)*.54-i/9);
-   if(u<0)continue;
-   const x=315+(i%2?1:-1)*(80+(u%1)*210),y=211-(u%1)*194+sin(t*6+i)*16;
-   const color=['#9bfaff','#ffe346','#ff6189'][i%3];
-   box(x,y,13,9,color);box(x+10,y-20,4,25,color);box(x+10,y-20,10,5,color);
   }
  }else if(id===6){
   if(t<3.6){
@@ -155,12 +149,12 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
   }else{
    scene(3);
    if(t<8.5){
-    sprite(62,488,212,102,false);
+    sprite(60,488,212,102,false);
     sprite(28+gait(t),tween(t,5.3,8.5,-60,478),325-step(t),178);
    }else{
     const p=phase(t,8.5,11.9);
     // Cut to a wide shot of the runway for the departure.
-    sprite(62,112+685*p*p,221-187*p*p,62,false);
+    sprite(60,112+685*p*p,221-187*p*p,62,false);
     box(24,23,125,33,'#ec2347');text('ON AIR',86,45,13,'white');
     if(t>=10.4){box(26,295,205,33,'#111834');text('SIGNAL LOST',129,318,14,'#ffcb4b')}
    }
@@ -177,7 +171,7 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
   else sprite(12+gait(t),x,feet-step(t),226);
   const hand=d< -1.05?40:d<-.6?41:d<-.38?42:d<-.2?43:d<-.1?44:d<0?45:d<.17?46:47;
   sprite(hand,154,feet,hand===47?196:223);
-  if(t>=2.3&&t<4.15){sprite(63,282,80,63,false);text('1 LB',282,105,14)}
+  if(t>=2.3&&t<4.15){sprite(61,282,80,63,false);text('1 LB',282,105,14)}
   if(d>=0&&d<=.75){
    const f=d/.75;
    const px=260+f*(x-271),py=136-222*f*(1-f)-16*f;
@@ -193,4 +187,40 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
    box(x-30+sin(j)*f*170,130+cos(j*5)*f*180+560*f*f,6,5,'#e64568');
   }
  }
+}
+
+// Four hand-timed webcam expressions. Chat scrolls in response to the captions.
+const chat=[
+ [0,'raidboss','bro didn’t fight'],
+ [1.7,'critroll','ONE HIT'],
+ [3.8,'minmax','read the contract'],
+ [5.85,'raidboss','yes'],
+ [6.15,'critroll','he appeared'],
+ [7.65,'minmax','paid any%'],
+ [9.5,'raidboss','double dipping'],
+ [10.9,'critroll','RUN IT BACK']
+];
+function streamScene(c,stream,t){
+ c.imageSmoothingEnabled=false;
+ const speaking=[0,1,1,0,1,0,1,1,1,0][Math.floor(t*12)%10];
+ const pose=t<1.1||t>=5.95&&t<6.9||t>=11.6?2:
+   t>=7.65&&t<9.1||t>=10.4&&t<11.15?3:speaking;
+ // Inset the crops to exclude the seam between adjacent webcam frames.
+ const w=stream.width/2,h=stream.height/2;
+ c.drawImage(stream,Math.floor(pose%2*w)+2,Math.floor(pose/2)*Math.floor(h)+3,
+   Math.floor(w)-4,Math.floor(h)-6,0,0,640,360);
+ c.textAlign='left';
+ c.fillStyle='#ea2346';c.fillRect(15,14,74,24);
+ c.fillStyle='#fff';c.font='12px Pixel, monospace';c.fillText('LIVE',29,32);
+ c.fillStyle='#08091fec';c.fillRect(89,14,148,24);
+ c.font='11px Pixel, monospace';c.fillStyle='#ffdc43';c.fillText('ASMONGOLD',104,32);
+ const messages=chat.filter(([at])=>at<=t).slice(-3);
+ const start=342-52*messages.length;
+ c.fillStyle='#060619e8';c.fillRect(12,start-6,188,52*messages.length+8);
+ messages.forEach(([at,nick,message],i)=>{
+   const top=start+52*i;
+   c.fillStyle=nick==='raidboss'?'#86e3ff':nick==='critroll'?'#ff98ca':'#abff92';
+   c.font='10px Pixel, monospace';c.fillText(nick,21,top+16);
+   c.fillStyle='#fff';c.font='bold 19px Cond, sans-serif';c.fillText(message,21,top+39,170);
+ });
 }

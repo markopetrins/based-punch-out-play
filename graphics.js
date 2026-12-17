@@ -1,9 +1,9 @@
-import {pivots,spriteBank} from './boxers.js?v=0.7.0';
-import {fighterMotion} from './motion.js?v=0.7.1';
+import {pivots,spriteBank} from './boxers.js?v=0.9.0';
+import {fighterMotion} from './motion.js?v=0.9.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image();
-extra.src='./assets/defense.png?v=0.7.0';
-atlas.src='./assets/fighters-hd.png?v=0.7.0';
+extra.src='./assets/defense.png?v=0.9.0';
+atlas.src='./assets/fighters-hd.png?v=0.9.0';
 let sprites;
 export const ready=Promise.all([atlas.decode(),extra.decode()]).then(()=>{sprites=spriteBank(atlas,extra)});
 export function dress(colors){sprites.dress(colors)}
@@ -150,7 +150,7 @@ function dogZap(b){
  ctx.restore();
 }
 // Drop trajectories are a function of simulation time so pausing freezes them.
-const drops={3:'emblem',6:172,7:173,8:174,9:175};
+const drops={4:'emblem',6:172,7:173,8:174,9:175};
 function knockout(b){
  const age=b.state==='end'?2.25+b.finishTime:b.duration-b.left;
  const prop=drops[b.foe.id];
@@ -197,12 +197,21 @@ export function paint(b,dt){
  const y=Math.round(H*.84)-zoom*101+zoom*Math.round(Math.cos(shake*5)*shake);
  shake=Math.max(0,shake-18*dt);
  ctx.resetTransform();ctx.clearRect(0,0,W,H);ctx.setTransform(zoom,0,0,zoom,x,y);
- ctx.fillStyle='#11134885';
- for(let i=-3;i<=3;i++){
-   const w=(a.floorPose?31:23)-i*i;
-   ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
+ if(a.walk!==undefined){
+   // Leave the visible edge on any aspect ratio, with a short step down.
+   const travel=reduced?Math.floor(a.walk*3)/2:a.walk;
+   a.x+=travel*(W/(2*zoom)+27);
+   a.floor+=Math.max(0,travel-.72)*27;
+   a.y=a.floor-(reduced?0:Math.abs(Math.sin(a.walk*2.8*7*Math.PI/2))*1.35);
  }
- character(ctx,b.foe.id,a);
+ if(!a.hidden){
+   ctx.fillStyle='#11134885';
+   for(let i=-3;i<=3;i++){
+     const w=(a.walk!==undefined?12:a.floorPose?31:23)-i*i;
+     ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
+   }
+   character(ctx,b.foe.id,a);
+ }
  // The last impact and falling items occupy the ring between the two boxers.
  const finalKO=b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
  if(finalKO){
@@ -212,7 +221,7 @@ export function paint(b,dt){
  layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.setTransform(4,0,0,4,63*4,-24*4);
  character(layer,-1,h);
  // Keep the player solid, except for the portion obscuring the rival.
- if(!finalKO&&!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
+ if(!a.hidden&&!finalKO&&!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
    layer.globalCompositeOperation='destination-out';
    layer.globalAlpha=.18*(1-h.force);
    layer.save();layer.translate(a.x,a.y);if(a.flip)layer.scale(-1,1);
