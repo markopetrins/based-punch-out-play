@@ -47,9 +47,10 @@ const foePic=(id,pose=0)=>frame(storyFrame(id,pose),'rival');
 const close=tool('home','close','Back to title');
 function home(){
   paused=false;bout=null;dress(profile);
+  const circuit=roster.slice(7).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
+  const status=profile.wins>=11?'Circuit cleared':profile.wins>=7?'Unlocked · '+(profile.wins-7)+' / 4 beaten':'Locked · '+(7-profile.wins)+(profile.wins===6?' win':' wins')+' to go';
   page('home',`<section class="titleMenu">
     <h1 aria-label="Based Punch Out!!">
-      <span class="stars" aria-hidden="true">★ <b>★</b> ★</span>
       <span class="logo top" data-text="BASED">BASED</span>
       <span class="logo bottom" data-text="PUNCH OUT!!">PUNCH OUT!!</span>
     </h1>
@@ -59,20 +60,28 @@ function home(){
       ${btn('guide','How to play','controls')}
     </div>
   </section>
-  <div class="keyhint"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select</div>`);
+  <button class="circuit" data-go="ladder" aria-label="Expert Circuit, ${status}. Open the fight card">
+    <span class="circuitHead"><strong>Expert Circuit</strong><em>${status}</em></span>
+    <span class="mugs">${circuit}</span>
+  </button>`);
 }
 function ladder(){
-  const f=roster[rank];
-  const displayed=roster.map((r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?icon('check'):''}</button>`).join('');
-  page('ladder',`<div class="panel roster">${close}
+  const f=roster[rank],expert=rank>=7;
+  const card=(r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':i<profile.wins?'beaten':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?'<i>KO</i>':''}<b>${r.name.split(' ').pop()}</b></button>`;
+  const stat=(label,n)=>`<div class="stat"><span>${label}</span><span class="leds" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('')}</span></div>`;
+  page('ladder',`<div class="panel roster ${expert?'expert':''}">${close}
     <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / 11 beaten</em></div>
     <div class="match"><div class="spot">${foePic(rank)}</div>
-    <div><em>${rank<7?'Champions & contenders':'Expert circuit'} · ${String(rank+1).padStart(2,'0')}</em>
-    <h3>${f.name}</h3><p>“${f.title}”</p><div class="move">Special &nbsp; <b>${f.special}</b></div>
+    <div class="dossier"><em>${expert?'Expert circuit':'Champions & contenders'} · ${String(rank+1).padStart(2,'0')}</em>
+    <h3>${f.name}</h3><p>“${f.title}”</p>
+    ${stat('Power',f.damage-10)}${stat('Speed',Math.min(5,1+Math.round((.92-f.wind)*11)))}${stat('Heart',f.lives+2)}
+    <div class="move">Special &nbsp; <b>${f.special}</b></div>
     ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}
     ${rank<profile.wins?'<button class="rewatch" data-go="watch">Replay ending</button>':''}</div></div>
-    <div class="slots">${displayed}</div>
-    <div class="division"><span>Champions & contenders</span><span>Expert circuit</span></div>
+    <div class="cards">
+      <section class="tier"><h4>Champions & contenders</h4><div class="slots">${roster.slice(0,7).map(card).join('')}</div></section>
+      <section class="tier elite"><h4>Expert circuit</h4><div class="slots">${roster.slice(7).map((r,i)=>card(r,i+7)).join('')}</div></section>
+    </div>
   </div>`);
 }
 function locker(){
