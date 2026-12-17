@@ -25,10 +25,10 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const get=()=>{try{return JSON.parse(localStorage.getItem('based-punch-out-v1'))||{}}catch{return {}}};
 const swatches=['#31d05c','#ff383f','#2998ff','#ffbd24','#cc66ff','#fcfaf0'];
 const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:true,...get()};
-profile.wins=Math.min(11,Math.max(0,Number(profile.wins)|0));
+profile.wins=Math.min(10,Math.max(0,Number(profile.wins)|0));
 function save(){try{localStorage.setItem('based-punch-out-v1',JSON.stringify(profile))}catch{$('#announcer').textContent='Saving is unavailable in this browser.'}}
 let movie=null;
-let screen='',rank=Math.min(10,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
+let screen='',rank=Math.min(9,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
 const btn=(id,label,ic='',extra='')=>'<button class="action '+extra+'" data-go="'+id+'"><span>'+(ic?icon(ic):'')+label+'</span></button>';
 const tool=(id,ic,text)=>'<button data-go="'+id+'" class="tool" aria-label="'+text+'" title="'+text+'">'+icon(ic)+'</button>';
 function tools(){
@@ -47,15 +47,15 @@ const foePic=(id,pose=0)=>frame(storyFrame(id,pose),'rival');
 const close=tool('home','close','Back to title');
 function home(){
   paused=false;bout=null;dress(profile);
-  const circuit=roster.slice(7).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
-  const status=profile.wins>=11?'Circuit cleared':profile.wins>=7?'Unlocked · '+(profile.wins-7)+' / 4 beaten':'Locked · '+(7-profile.wins)+(profile.wins===6?' win':' wins')+' to go';
+  const circuit=roster.slice(6).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
+  const status=profile.wins>=10?'Circuit cleared':profile.wins>=6?'Unlocked · '+(profile.wins-6)+' / 4 beaten':'Locked · '+(6-profile.wins)+(profile.wins===5?' win':' wins')+' to go';
   page('home',`<section class="titleMenu">
     <h1 aria-label="Based Punch Out!!">
       <span class="logo top" data-text="BASED">BASED</span>
       <span class="logo bottom" data-text="PUNCH OUT!!">PUNCH OUT!!</span>
     </h1>
     <div class="options">
-      ${btn('ladder',profile.wins===11?'Replay career':profile.wins?'Continue career':'Start career','play','gold')}
+      ${btn('ladder',profile.wins===10?'Replay career':profile.wins?'Continue career':'Start career','play','gold')}
       ${btn('locker','My fighter','person')}
       ${btn('guide','How to play','controls')}
     </div>
@@ -66,12 +66,12 @@ function home(){
   </button>`);
 }
 function ladder(){
-  const f=roster[rank],expert=rank>=7;
-  const card=(r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':i<profile.wins?'beaten':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?'<i>KO</i>':''}<b>${r.name.split(' ').pop()}</b></button>`;
+  const f=roster[rank],expert=rank>=6;
+  const card=(r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':i<profile.wins?'beaten':''}">${foePic(r.id)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?'<i>KO</i>':''}<b>${r.name.split(' ').pop()}</b></button>`;
   const stat=(label,n)=>`<div class="stat"><span>${label}</span><span class="leds" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('')}</span></div>`;
   page('ladder',`<div class="panel roster ${expert?'expert':''}">${close}
-    <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / 11 beaten</em></div>
-    <div class="match"><div class="spot">${foePic(rank)}</div>
+    <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / 10 beaten</em></div>
+    <div class="match"><div class="spot">${foePic(f.id)}</div>
     <div class="dossier"><em>${expert?'Expert circuit':'Champions & contenders'} · ${String(rank+1).padStart(2,'0')}</em>
     <h3>${f.name}</h3><p>“${f.title}”</p>
     ${stat('Power',f.damage-10)}${stat('Speed',Math.min(5,1+Math.round((.92-f.wind)*11)))}${stat('Heart',f.lives+2)}
@@ -79,8 +79,8 @@ function ladder(){
     ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}
     ${rank<profile.wins?'<button class="rewatch" data-go="watch">Replay ending</button>':''}</div></div>
     <div class="cards">
-      <section class="tier"><h4>Champions & contenders</h4><div class="slots">${roster.slice(0,7).map(card).join('')}</div></section>
-      <section class="tier elite"><h4>Expert circuit</h4><div class="slots">${roster.slice(7).map((r,i)=>card(r,i+7)).join('')}</div></section>
+      <section class="tier"><h4>Champions & contenders</h4><div class="slots">${roster.slice(0,6).map(card).join('')}</div></section>
+      <section class="tier elite"><h4>Expert circuit</h4><div class="slots">${roster.slice(6).map((r,i)=>card(r,i+6)).join('')}</div></section>
     </div>
   </div>`);
 }
@@ -94,43 +94,48 @@ function locker(){
     ${btn('save','Save fighter','check','gold')}</div></div></section>`);
 }
 function guide(){
-  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck a head shot'],['Space','Block for reduced damage'],['L','Star punch at full power'],['Esc','Pause or resume']];
+  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Block and duck head shots'],['L','Star punch at full power'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
     <p>Gloves up? Punch the body. Gloves low? Aim for the head. Slip in the final indicated direction. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
-    <p>On touch screens, hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
+    <p>On touch screens, use the redesigned pad: defense on the left, punches on the right. Hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
 let sceneTimer;
 function intro(){
   const f=roster[rank], [pose,who,line]=f.story[beat];
   page('intro',`<section class="scene"><div class="strap">PARODY &nbsp; / &nbsp; BOUT ${rank+1}</div><h2>${f.name}</h2>
-    <div class="actor pose${pose}">${foePic(rank,pose)}</div>
+    <div class="actor pose${pose}">${foePic(f.id,pose)}</div>
     <div class="speech"><em>${who}</em><p>${line}</p>
     <div class="dialogActions"><button data-go="start" class="skip">Skip intro</button>${btn(beat<2?'next':'start',beat<2?'Next':'Fight','play','gold')}</div></div>
     </section>`);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const start=performance.now(),actor=$('.actor canvas');
     function animate(now){
-      portrait(actor,storyFrame(rank,pose),(now-start)/1000);
+      portrait(actor,storyFrame(f.id,pose),(now-start)/1000);
       sceneTimer=requestAnimationFrame(animate);
     }
     sceneTimer=requestAnimationFrame(animate);
   }
 }
-const buttons=[['left','Left'],['duck','Duck'],['right','Right'],['block','Block'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
+// Mobile: defense cluster on the left, offense on the right. S-equivalent is Defend (block + duck).
+const buttons=[['left','Slip L'],['duck','Defend'],['right','Slip R'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
 function fight(){
-  preloadFilm(rank);
+  const f=roster[rank];
+  preloadFilm(f.id);
   paused=false;ending=0;clearFX();
-  bout=new Bout(roster[rank],(kind,damage)=>{
+  bout=new Bout(f,(kind,damage)=>{
     sound(kind);spark(kind,damage,bout);
     if(kind==='victory'){profile.wins=Math.max(profile.wins,rank+1);save()}
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
-  page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(roster[rank].name,'rival')}</div>
+  page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(f.name,'rival')}</div>
     <div class="power"><span>★</span><div id="meter">${'<i></i>'.repeat(6)}</div><strong id="powertext"></strong></div>
     <div id="banner" role="status"></div>
-    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK</span><span><kbd>SPACE</kbd> BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
-    <div class="pad">${buttons.map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
+    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DEFEND</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
+    <div class="pad">
+      <div class="pad-def">${buttons.slice(0,3).map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
+      <div class="pad-off">${buttons.slice(3).map(([k,t])=>`<button data-key="${k}" class="${k==='power'?'star':k==='jab'||k==='cross'?'punch':''}">${t}</button>`).join('')}</div>
+    </div>
     <div id="overlay"></div>`);
   hud();
 }
@@ -170,7 +175,8 @@ function pause(){
   $('#overlay').innerHTML=paused?`<section class="panel compact"><h2>Paused</h2>${btn('pause','Resume','play','gold')}${btn('retry','Restart bout')}${btn('home','Main menu')}</section>`:'';
 }
 function showMovie(finish){
- const {title}=endings[rank];
+ const artId=roster[rank].id;
+ const {title}=endings[artId];
  page('outro',`<section class="reel">
    <header><div>FICTIONAL PARODY · BOUT ${String(rank+1).padStart(2,'0')}</div>
    <h2>${title}</h2></header>
@@ -180,8 +186,8 @@ function showMovie(finish){
    <footer><button data-go="toggle-film">Pause</button><button data-go="skip-film">Skip scene ▶</button></footer>
  </section>`);
  const m=movie={finish,paused:false,index:-1,ctx:$('.film canvas').getContext('2d'),
-   advance:clock(rank,matchMedia('(prefers-reduced-motion: reduce)').matches)};
- preloadFilm(rank).then(images=>{
+   advance:clock(artId,matchMedia('(prefers-reduced-motion: reduce)').matches),artId};
+ preloadFilm(artId).then(images=>{
    if(movie!==m)return;
    if(images)m.images=images;
    else finish();
@@ -197,7 +203,7 @@ function playMovie(dt){
  if(!m.images||m.paused||document.hidden)return;
  const state=m.advance(dt);
  if(state.done){m.finish();return}
- if(state.changed)drawFilm(m.ctx,m.images,rank,state.frame);
+ if(state.changed)drawFilm(m.ctx,m.images,m.artId,state.frame);
  if(state.index!==m.index){
    m.index=state.index;
    $('.subtitles em').textContent=state.speaker;
@@ -209,10 +215,10 @@ function playMovie(dt){
 
 function result(){
   page('results','<div id="overlay"></div>');
-  const final=bout.win&&rank===10;
+  const final=bout.win&&rank===9;
   $('#overlay').innerHTML=`<section class="panel compact">
     <em>${bout.reason} · Bout ${rank+1}</em><h2>${final?'Champion!':bout.win?'You win!':'Defeat'}</h2>
-    <p>${final?'All 11 opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
+    <p>${final?'All 10 opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
     ${bout.win?btn('advance',final?'Fight card':'Next opponent','play','gold'):btn('retry','Rematch','play','gold')}
     ${bout.win?btn('replay','Replay ending','play'):''}
     ${btn('home','Main menu')}</section>`;
@@ -228,7 +234,7 @@ function act(el){
     case 'home':home();break;
     case 'locker':locker();break;
     case 'guide':guide();break;
-    case 'ladder':rank=Math.min(10,profile.wins);ladder();break;
+    case 'ladder':rank=Math.min(9,profile.wins);ladder();break;
     case 'choose':rank=+el.dataset.rank;ladder();break;
     case 'intro':beat=0;intro();break;
     case 'next':beat++;intro();break;
@@ -238,7 +244,7 @@ function act(el){
     case 'replay':if(bout?.win)showMovie(result);break;
     case 'skip-film':movie?.finish();break;
     case 'toggle-film':toggleMovie();break;
-    case 'advance':rank=Math.min(10,rank+1);ladder();break;
+    case 'advance':rank=Math.min(9,rank+1);ladder();break;
     case 'save':draft.name=$('#nickname').value.trim()||'Rookie';draft.sound=profile.sound;Object.assign(profile,draft);save();home();break;
     case 'dye':
       draft[el.dataset.key]=el.dataset.color;
@@ -248,7 +254,8 @@ function act(el){
 }
 document.addEventListener('click',e=>act(e.target.closest('[data-go]')));
 document.addEventListener('fullscreenchange',tools);
-const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'duck',ArrowDown:'duck',KeyW:'high',ArrowUp:'high',Space:'block',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
+// Space is no longer a control. S (duck) blocks and ducks headshots.
+const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'duck',ArrowDown:'duck',KeyW:'high',ArrowUp:'high',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){
     if(e.key==='Enter')act($('[data-go="save"]'));
@@ -275,7 +282,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return;
   if(screen==='ladder'&&['ArrowLeft','ArrowRight'].includes(e.key)){
-    rank=Math.min(10,profile.wins,Math.max(0,rank+(e.key==='ArrowRight'?1:-1)));ladder();return;
+    rank=Math.min(9,profile.wins,Math.max(0,rank+(e.key==='ArrowRight'?1:-1)));ladder();return;
   }
   const list=[...main.querySelectorAll('.action')];
   if(!list.length)return;
