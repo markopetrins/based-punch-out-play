@@ -1,0 +1,190 @@
+import {reel} from './reel.js?v=0.5.0';
+const loaded=new Map();
+function texture(name){
+ if(!loaded.has(name)){
+  const img=new Image();
+  img.src='./assets/'+name+'.webp';
+  loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
+ }
+ return loaded.get(name);
+}
+export function preloadFilm(id){
+ return Promise.all([texture('actors'),texture('arena'),id>=7?texture('locations'):null,id===7?texture('rescue'):null])
+   .catch(()=>null);
+}
+const clamp=t=>Math.max(0,Math.min(1,t));
+const phase=(t,start,end)=>clamp((t-start)/(end-start));
+const tween=(t,start,end,from,to)=>from+(to-from)*phase(t,start,end);
+const gait=t=>Math.floor(t*8)%4;
+const step=t=>[0,3,0,2][gait(t)];
+const {round,sin,cos,PI}=Math;
+
+// The canvas is a 640 × 360 stage. All actors are grounded at the feet.
+// Pose changes use hand-timed sprite cells. Camera cuts separate locations.
+export function drawFilm(c,[actors,arena,locations,rescue],id,t){
+ c.imageSmoothingEnabled=false;
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))};
+ const text=(label,x,y,size,col='#ffdf41')=>{
+  c.font=size+'px Pixel, monospace';c.textAlign='center';
+  c.lineWidth=5;c.strokeStyle='#080c28';c.strokeText(label,round(x),round(y));
+  c.fillStyle=col;c.fillText(label,round(x),round(y));
+ };
+ function scene(n){
+  if(n===undefined)c.drawImage(arena,0,0,640,360);
+  else c.drawImage(locations,n%2*640+4,Math.floor(n/2)*360+4,632,352,0,0,640,360);
+ }
+ function sprite(index,x,y,h,shadow=true){
+  const r=reel[index],w=round(r[2]*h/r[3]);
+  x=round(x);y=round(y);
+  if(shadow){
+   const d=w*.43;
+   for(let i=-4;i<=4;i++)box(x-d+i*i*.6,y+i*2-4,2*d-i*i*1.2,2,'#0b062c75');
+  }
+  c.drawImage(actors,...r,round(x-w/2),y-round(h),w,round(h));
+ }
+ function stars(x,y,time,n=12,col='#ffdf38'){
+  if(time<0||time>.45)return;
+  for(let k=0;k<n;k++){
+   const r=14+time*(140+k%3*45),a=k*2*PI/n;
+   const X=x+cos(a)*r,Y=y+sin(a)*r;
+   const d=round(6*(1-time/.45));
+   box(X-d,Y-1,d*2,3,col);box(X-1,Y-d,3,d*2,col);
+  }
+ }
+ const bob=round(2*sin(t*7)),feet=317;
+ scene();
+ if(id===0){
+  const selfie=t>=2.15;
+  sprite(selfie?49:48,320,feet,260+bob);
+  if(selfie){
+   for(const dx of [-1,1])for(const dy of [-1,1]){
+    box(320+dx*143,177+dy*135,-dx*31,dy*4,'white');
+    box(320+dx*143,177+dy*135,dx*4,-dy*31,'white');
+   }
+   stars(274,80,t-2.2);stars(274,80,t-3.35);
+   text('REC',215,76,13,'#ff4358');
+  }
+ }else if(id===1){
+  sprite(t<1?50:51,320,feet,t<1?196:264+bob);
+  if(t>1&&t<2.6){
+   for(let i=0;i<13;i++)box(115+i*8,125,5,round(12+30*sin(i*6+t*20)),'#87ffef');
+  }
+  if(t>=2.6){
+   box(88,104,134,39,'#d52e4b');text('MUTED',155,132,16,'white');
+   for(let i=0;i<3;i++)if(t>3+i*.35)box(435+i*18,105,9,9,'white');
+  }
+ }else if(id===2){
+  sprite(t<1.45?52:53,320,feet,t<1.45?208:254+bob);
+  if(t>=1.45)for(let i=0;i<45;i++){
+   const a=t-1.45-i*.045;
+   if(a<0)continue;
+   const x=(67*i+sin(a*5+i)*32)%640,y=((165+i%7*10)*a)%399-24;
+   box(x,y,31,15,'#07513d');box(x+2,y+2,27,11,'#91ef95');box(x+12,y+3,7,9,'#1a895f');
+  }
+ }else if(id===3){
+  const u=phase(t,2.35,5.5);
+  for(let i=0;i<13;i++){
+   const x=124+i*44,y=feet-i*14;
+   box(x,y,44,360-y,'#232753');box(x,y,44,4,'#a7cdff');box(x,y+5,44,4,'#070824');
+  }
+  const x=96+505*u;
+  sprite(54+(t<2.35?0:Math.floor(t*7)%2),x,feet-Math.max(0,Math.floor((x-124)/44))*14-8*Math.abs(sin(t*7*PI)),156,false);
+  if(t>2.6)text('ROUND 2?',140,72,16);
+ }else if(id===4){
+  sprite(t<1.1?56:57,320,feet,252+bob);
+  if(t>2.4){
+   const y=tween(t,2.4,2.64,-60,151);
+   box(147,y,346,67,'#080b2b');box(151,y+4,338,59,'#f42d52');
+   text('AD SKIPPED',320,y+44,24,'white');stars(478,y+40,t-2.61);
+  }
+ }else if(id===5){
+  sprite(t<1.2?58:59,320,feet,252+bob*2);
+  if(t>1.2)for(let i=0;i<9;i++){
+   const u=((t-1.2)*.54-i/9);
+   if(u<0)continue;
+   const x=315+(i%2?1:-1)*(80+(u%1)*210),y=211-(u%1)*194+sin(t*6+i)*16;
+   const color=['#9bfaff','#ffe346','#ff6189'][i%3];
+   box(x,y,13,9,color);box(x+10,y-20,4,25,color);box(x+10,y-20,10,5,color);
+  }
+ }else if(id===6){
+  const toss=t>=1.55&&t<2.4||t>=3.55&&t<4.4;
+  sprite(toss?61:60,320,feet,258+bob);
+  for(const time of [2.4,4.4])stars(379,161,t-time,10,'#ffb948');
+  if(t>=4.4)text('CHEF KO',480,68,14);
+ }else if(id===7){
+  if(t<3.6){
+   if(t>=1.72&&t<2.78)c.drawImage(rescue,0,0,640,360);
+   else{
+    const pose=t<.88?32:t<1.72?33:35;
+    sprite(pose,320,feet,pose===35?239:250);
+   }
+  }else if(t<8.5){
+   sprite(t<3.95?36:t<4.4?37:t<5?38:39,181,feet,t<3.95?155:t<4.4?203:234);
+   if(t<5.85)sprite(t<4?1:t<4.55?2:3,426,feet,t<4?158:t<4.55?197:241);
+   else sprite(4+gait(t),tween(t,5.85,8.5,426,744),feet-step(t),238);
+  }else{
+   scene(0);
+   const x=tween(t,8.5,11.7,45,466);
+   sprite(4+gait(t),x,325-step(t),188);
+   for(let i=0;i<8;i++)box(i*87,350,52,3,i%2?'#f28cff':'#78dcff');
+  }
+ }else if(id===8||id===10){
+  const ice=id===10,base=ice?24:16;
+  if(t<5.3){
+   const k=t<.85?0:t<1.48?1:t<2.1?2:3;
+   if(t<2.8)sprite(base+k,320,feet,[190,210,227,242][k]);
+   else sprite(base+4+gait(t),tween(t,2.8,5.3,320,812),feet-step(t),219);
+  }else if(!ice&&t<7.35){
+   scene(2);
+   sprite(20+gait(t),tween(t,5.3,7.35,45,582),317-step(t),200);
+  }else if(!ice){
+   scene(1);
+   sprite(19,320,feet,221);
+   const x=tween(t,7.6,8.4,-650,0);
+   for(let i=0;i<12;i++){
+    box(x+i*56,0,14,360,'#060a1a');box(x+i*56+3,0,4,360,'#576988');
+   }
+   for(const y of [15,298]){box(x,y,650,14,'#0c0e21');box(x,y,650,3,'#526688')}
+   stars(587,293,t-8.4,10);
+  }else{
+   scene(3);
+   if(t<8.5){
+    sprite(62,488,212,102,false);
+    sprite(28+gait(t),tween(t,5.3,8.5,-60,478),325-step(t),178);
+   }else{
+    const p=phase(t,8.5,11.9);
+    // Cut to a wide shot of the runway for the departure.
+    sprite(62,112+685*p*p,221-187*p*p,62,false);
+    box(24,23,125,33,'#ec2347');text('ON AIR',86,45,13,'white');
+    if(t>=10.4){box(26,295,205,33,'#111834');text('SIGNAL LOST',129,318,14,'#ffcb4b')}
+   }
+  }
+ }else{
+  if(t>=7.65)scene(2);
+  const second=t>=7.65;
+  const flight=second?8:5.4,hit=flight+.75;
+  const d=t-flight;
+  const x=second?tween(t,7.65,10.5,355,735):tween(t,4.45,7.65,406,622);
+  if(t<2.3)sprite(t<1?8:t<1.58?9:10,407,feet,t<1?162:t<1.58?195:235);
+  else if(t<4.45)sprite(10,407,feet,235+bob);
+  else if(t>=hit&&t<hit+.49)sprite(11,x,feet,213);
+  else sprite(12+gait(t),x,feet-step(t),226);
+  const hand=d< -1.05?40:d<-.6?41:d<-.38?42:d<-.2?43:d<-.1?44:d<0?45:d<.17?46:47;
+  sprite(hand,154,feet,hand===47?196:223);
+  if(t>=2.3&&t<4.15){sprite(63,282,80,63,false);text('1 LB',282,105,14)}
+  if(d>=0&&d<=.75){
+   const f=d/.75;
+   const px=260+f*(x-271),py=136-222*f*(1-f)-16*f;
+   // Small irregular clumps of minced beef with a parabolic trajectory.
+   for(let j=0;j<24;j++){
+    const u=sin(j*5+d*9),v=cos(j*3+d*9);
+    box(px+u*12,py+v*9,8,7,['#871938','#f66772','#ffafb0'][j%3]);
+   }
+  }
+  stars(x-23,133,t-hit,11,'#ff9c99');
+  if(t>=hit&&t<hit+.5)for(let j=0;j<15;j++){
+   const f=t-hit;
+   box(x-30+sin(j)*f*170,130+cos(j*5)*f*180+560*f*f,6,5,'#e64568');
+  }
+ }
+}

@@ -1,0 +1,77 @@
+// Seconds, speaker and caption. Times are also used for the reduced-motion cuts.
+export const endings=[
+ ['Camera ready',5.4,[
+  [0,'Ringside','Garcia checks the slow-motion replay.'],
+  [2.2,'Garcia','Good news. My hair stayed in focus.']]],
+ ['Last word',5.6,[
+  [0,'Strickland','Real quick, let me explain what happened.'],
+  [2.6,'Timekeeper','That mic’s been off since round one.']]],
+ ['Appearance fee',5.6,[
+  [0,'Ringside','Mayweather opens his loser’s purse.'],
+  [2.3,'Mayweather','You want a rematch? I take direct deposit.']]],
+ ['One more flight',5.8,[
+  [0,'Ringside','Rocky asks for directions to the elevator.'],
+  [2.6,'Balboa','Nah. I’ll take the stairs.']]],
+ ['Paid promotion',5.4,[
+  [0,'Paul','This knockout was brought to you by…'],
+  [2.4,'Referee','Skip ad.']]],
+ ['Encore',5.8,[
+  [0,'Ringside','Pacquiao takes the karaoke mic.'],
+  [2.5,'Pacquiao','You won the fight. I get the last verse.']]],
+ ['Well done',5.8,[
+  [0,'Canelo','I said I’d cook tonight.'],
+  [2.4,'Your corner','You asked for medium rare. He heard well done.']]],
+ ['Second wind',11.8,[
+  [0,'Ringside','You call for the medics and kneel beside Clavicular.'],
+  [1.75,'Ringside','You give him Narcan.'],
+  [3.6,'Clavicular','Thanks, man. You saved me.'],
+  [5.85,'Ringside','Later, he heads out of the ring.'],
+  [8.5,'Clavicular','Think they’ll let me in with gloves on?']]],
+ ['The velvet rope',10.2,[
+  [0,'Ringside','Two police officers pick Tate up off the canvas.'],
+  [2.75,'Tate','Finally. My private escort.'],
+  [5.3,'Officer','Right this way, sir.'],
+  [7.35,'Ringside','The VIP room at the county jail has bars.']]],
+ ['Ground round',10.5,[
+  [0,'Ringside','Fuentes gets back on his feet.'],
+  [2.3,'Fuentes','I thought we settled our beef.'],
+  [4.7,'Your corner','You brought a whole pound of it.'],
+  [7.65,'Ringside','One last delivery on his way out.']]],
+ ['One-way ticket',12,[
+  [0,'Ringside','Two ICE agents lift Sneako off the canvas.'],
+  [2.8,'Sneako','Are we going to the post-fight interview?'],
+  [5.6,'Agent','We’re going to the airport.'],
+  [8.5,'Ringside','ICE deports Sneako. His livestream stays on.'],
+  [10.4,'Live chat','Bro’s on airplane mode.']]]
+].map(([title,duration,captions])=>({title,duration,captions}));
+
+// One-shot sound events. The playback clock consumes each cue only once.
+const cues=[
+ [[2.2,'shutter'],[3.35,'shutter']],[[1.3,'mic'],[2.6,'mute']],
+ [[1.4,'cash'],[2.4,'cash'],[3.4,'cash']],[[2.6,'run'],[3.55,'run'],[4.5,'run']],
+ [[1,'cash'],[2.4,'mute']],[[1.1,'sing'],[2.5,'sing'],[4,'sing']],
+ [[1.55,'toss'],[2.4,'catch'],[3.55,'toss'],[4.4,'catch']],
+ [[1.9,'puff'],[3.6,'rise'],[8.5,'club'],[9.7,'club'],[10.9,'club']],
+ [[.3,'siren'],[2.35,'click'],[5.3,'siren'],[8.4,'bars']],
+ [[1.4,'rise'],[5.4,'toss'],[6.15,'splat'],[8,'toss'],[8.75,'splat']],
+ [[.4,'radio'],[2.5,'click'],[5.6,'chime'],[8.5,'jet'],[10.4,'message']]
+];
+export function movieTime(id,t,reduced=false){
+ const {duration,captions}=endings[id];
+ let index=0;
+ while(index+1<captions.length&&captions[index+1][0]<=t)index++;
+ const [at,speaker,line]=captions[index];
+ const until=captions[index+1]?.[0]??duration;
+ return {index,speaker,line,frame:reduced?(at+until)/2:Math.floor(t*24)/24,done:t>=duration};
+}
+export function clock(id,reduced){
+ let elapsed=0,next=0,frame=-1;
+ return function advance(dt){
+  elapsed+=dt;
+  const state=movieTime(id,elapsed,reduced),sounds=[];
+  while(next<cues[id].length&&cues[id][next][0]<=elapsed)sounds.push(cues[id][next++][1]);
+  const changed=frame!==state.frame;
+  frame=state.frame;
+  return {...state,changed,sounds,progress:Math.min(1,elapsed/endings[id].duration)};
+ };
+}

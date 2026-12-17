@@ -216,3 +216,40 @@ fieldset{margin:12px 0}
 .actor canvas{animation:poseIn .32s steps(5) both}
 @keyframes poseIn{0%{translate:0 12px}75%{translate:0 -5px}100%{translate:0}}
 @media(prefers-reduced-motion:reduce){.actor canvas{animation:none}}
+
+/* Post-bout cinema */
+.results #stage{visibility:visible}
+.rewatch{display:block;color:#bcd9ff;text-decoration:underline;text-underline-offset:4px;padding:5px 0 8px}
+.outro .background{filter:brightness(.22) saturate(.75);background-position:center}
+.outro main{padding:12px 0;background:linear-gradient(180deg,#05061ee0,transparent 30%,#05061e88 72%,#05061e)}
+.reel{width:min(94vw,1160px,calc((100dvh - 195px)*1.7778));min-width:min(94vw,385px);margin:auto;position:relative}
+.reel header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-direction:row-reverse;padding:0 1% 10px}
+.reel header div{font:clamp(8px,.9vw,14px)/1.55 Pixel;color:var(--gold);text-align:right}
+.reel h2{font:clamp(20px,3vw,36px)/1 Display;transform:skew(-8deg);text-shadow:0 4px #1a39a7}
+.film{position:relative;border:3px solid #e8eeff;box-shadow:-6px 6px #ed2548;background:#080a19}
+.film canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.filmTrack{position:absolute;bottom:0;left:0;right:0;height:5px;background:#0d1036bb}
+.filmTrack i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(0);background:var(--gold)}
+.subtitles{padding:19px 3px 4px;display:flex;gap:15px;align-items:baseline;min-height:66px}
+.subtitles em{font:clamp(12px,1.4vw,18px) Display;color:#111530;background:var(--gold);padding:4px 11px;transform:skew(-7deg);white-space:nowrap}
+.subtitles p{font-size:clamp(19px,2vw,29px);line-height:1.15;text-shadow:2px 2px #07071a}
+.reel footer{display:flex;justify-content:space-between;gap:14px}
+.reel footer button{color:#bfceff;padding:9px 5px;text-transform:uppercase;letter-spacing:.07em;font-size:16px}
+.reel footer button:hover{color:white}
+.outro #tools{top:10px;right:10px}
+.outro #tools .tool{width:34px;height:34px}
+@media(max-width:700px){
+ .reel header{flex-direction:column;align-items:flex-start}
+ .subtitles{display:block;min-height:118px}.subtitles p{margin-top:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .reel{width:min(96vw,146vh);min-width:0}
+ .reel header{flex-direction:row-reverse;align-items:center}
+ .reel h2{font-size:16px}
+ .reel header div{font-size:8px}
+ .film{width:calc((100dvh - 120px)*1.7778);margin:auto}
+ .subtitles{display:flex;min-height:0;padding-top:12px;gap:8px}.subtitles p{margin-top:0;font-size:16px}
+ .subtitles em{font-size:11px}
+ .reel footer button{padding:3px 5px;font-size:13px}
+ .outro #tools{flex-direction:column}
+}

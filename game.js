@@ -2,7 +2,9 @@ import {storyFrame} from './motion.js?v=0.4.0';
 import {roster} from './roster.js?v=0.4.0';
 import {Bout} from './bout.js?v=0.4.0';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.4.0';
-import {sound,audioOn} from './audio.js';
+import {sound,audioOn,filmSound} from './audio.js?v=0.5.0';
+import {endings,clock} from './endings.js?v=0.5.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.5.0';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');
@@ -25,6 +27,7 @@ const swatches=['#31d05c','#ff383f','#2998ff','#ffbd24','#cc66ff','#fcfaf0'];
 const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:true,...get()};
 profile.wins=Math.min(11,Math.max(0,Number(profile.wins)|0));
 function save(){try{localStorage.setItem('based-punch-out-v1',JSON.stringify(profile))}catch{$('#announcer').textContent='Saving is unavailable in this browser.'}}
+let movie=null;
 let screen='',rank=Math.min(10,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
 const btn=(id,label,ic='',extra='')=>'<button class="action '+extra+'" data-go="'+id+'"><span>'+(ic?icon(ic):'')+label+'</span></button>';
 const tool=(id,ic,text)=>'<button data-go="'+id+'" class="tool" aria-label="'+text+'" title="'+text+'">'+icon(ic)+'</button>';
@@ -34,7 +37,7 @@ function tools(){
   (document.fullscreenEnabled?tool('full','full',document.fullscreenElement?'Exit fullscreen':'Fullscreen'):'');
 }
 function page(id,html){
-  cancelAnimationFrame(sceneTimer);
+  cancelAnimationFrame(sceneTimer);movie=null;
   screen=id; main.innerHTML=html;main.scrollTop=0;game.className=id;focus=0;tools();
   main.querySelectorAll('[data-pose]').forEach(el=>portrait(el,+el.dataset.pose));
   $('#announcer').textContent=main.querySelector('h1,h2')?.textContent||id;
@@ -66,7 +69,8 @@ function ladder(){
     <div class="match"><div class="spot">${foePic(rank)}</div>
     <div><em>${rank<7?'Champions & contenders':'Expert circuit'} · ${String(rank+1).padStart(2,'0')}</em>
     <h3>${f.name}</h3><p>“${f.title}”</p><div class="move">Special &nbsp; <b>${f.special}</b></div>
-    ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}</div></div>
+    ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}
+    ${rank<profile.wins?'<button class="rewatch" data-go="watch">Replay ending</button>':''}</div></div>
     <div class="slots">${displayed}</div>
     <div class="division"><span>Champions & contenders</span><span>Expert circuit</span></div>
   </div>`);
@@ -106,6 +110,7 @@ function intro(){
 }
 const buttons=[['left','Left'],['duck','Duck'],['right','Right'],['block','Block'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
 function fight(){
+  preloadFilm(rank);
   paused=false;ending=0;clearFX();
   bout=new Bout(roster[rank],(kind,damage)=>{
     sound(kind);spark(kind,damage,bout);
@@ -155,14 +160,53 @@ function pause(){
   paused=!paused;bout.keys.clear();tools();
   $('#overlay').innerHTML=paused?`<section class="panel compact"><h2>Paused</h2>${btn('pause','Resume','play','gold')}${btn('retry','Restart bout')}${btn('home','Main menu')}</section>`:'';
 }
+function showMovie(finish){
+ const {title}=endings[rank];
+ page('outro',`<section class="reel">
+   <header><div>FICTIONAL PARODY · BOUT ${String(rank+1).padStart(2,'0')}</div>
+   <h2>${title}</h2></header>
+   <div class="film"><canvas width="640" height="360" aria-label="${roster[rank].name} ending"></canvas>
+   <div class="filmTrack"><i></i></div></div>
+   <div class="subtitles" role="status"><em>Ringside</em><p>After the bell…</p></div>
+   <footer><button data-go="toggle-film">Pause</button><button data-go="skip-film">Skip scene ▶</button></footer>
+ </section>`);
+ const m=movie={finish,paused:false,index:-1,ctx:$('.film canvas').getContext('2d'),
+   advance:clock(rank,matchMedia('(prefers-reduced-motion: reduce)').matches)};
+ preloadFilm(rank).then(images=>{
+   if(movie!==m)return;
+   if(images)m.images=images;
+   else finish();
+ });
+}
+function toggleMovie(){
+ if(!movie)return;
+ movie.paused=!movie.paused;
+ $('[data-go="toggle-film"]').textContent=movie.paused?'Resume':'Pause';
+}
+function playMovie(dt){
+ const m=movie;
+ if(!m.images||m.paused||document.hidden)return;
+ const state=m.advance(dt);
+ if(state.done){m.finish();return}
+ if(state.changed)drawFilm(m.ctx,m.images,rank,state.frame);
+ if(state.index!==m.index){
+   m.index=state.index;
+   $('.subtitles em').textContent=state.speaker;
+   $('.subtitles p').textContent=state.line;
+ }
+ $('.filmTrack i').style.transform='scaleX('+state.progress+')';
+ for(const cue of state.sounds)filmSound(cue);
+}
+
 function result(){
+  page('results','<div id="overlay"></div>');
   const final=bout.win&&rank===10;
   $('#overlay').innerHTML=`<section class="panel compact">
     <em>${bout.reason} · Bout ${rank+1}</em><h2>${final?'Champion!':bout.win?'You win!':'Defeat'}</h2>
     <p>${final?'All 11 opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
     ${bout.win?btn('advance',final?'Fight card':'Next opponent','play','gold'):btn('retry','Rematch','play','gold')}
+    ${bout.win?btn('replay','Replay ending','play'):''}
     ${btn('home','Main menu')}</section>`;
-  $('#tools').querySelector('[data-go="pause"]')?.remove();
 }
 function act(el){
   if(!el||el.disabled)return;
@@ -181,6 +225,10 @@ function act(el){
     case 'next':beat++;intro();break;
     case 'retry':case 'start':fight();break;
     case 'pause':pause();break;
+    case 'watch':if(rank<profile.wins)showMovie(ladder);break;
+    case 'replay':if(bout?.win)showMovie(result);break;
+    case 'skip-film':movie?.finish();break;
+    case 'toggle-film':toggleMovie();break;
     case 'advance':rank=Math.min(10,rank+1);ladder();break;
     case 'save':draft.name=$('#nickname').value.trim()||'Rookie';draft.sound=profile.sound;Object.assign(profile,draft);save();home();break;
     case 'dye':
@@ -199,6 +247,12 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(e.metaKey||e.altKey||e.ctrlKey)return;
+  if(screen==='outro'){
+    if(e.key==='Escape'||e.code==='Space'||e.key==='Enter'&&e.target.tagName!=='BUTTON'){
+      e.preventDefault();if(!e.repeat){if(e.code==='Space')toggleMovie();else movie?.finish()}
+    }
+    return;
+  }
   if(e.key==='Escape'){
     if(screen==='fight'&&bout.state==='end')home();
     else if(screen==='fight')pause();
@@ -234,7 +288,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])main.addEve
   const b=pointers.get(e.pointerId);if(!b)return;
   pointers.delete(e.pointerId);b.classList.remove('held');bout?.release(b.dataset.key);
 });
-function suspend(){if(screen==='fight'&&!paused)pause()}
+function suspend(){if(screen==='fight'&&!paused)pause();if(movie&&!movie.paused)toggleMovie()}
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 let last=0,acc=0;
@@ -244,8 +298,9 @@ function loop(ms){
     acc+=dt;
     while(acc>=1/120){bout.step(1/120);acc-=1/120}
     hud();paint(bout,dt);
-    if(bout.state==='end'&&ending<1.1){ending+=dt;if(ending>=1.1)result()}
+    if(bout.state==='end'&&ending<1.1){ending+=dt;if(ending>=1.1){if(bout.win)showMovie(result);else result()}}
   }
+  if(movie)playMovie(dt);
   requestAnimationFrame(loop);
 }
 
