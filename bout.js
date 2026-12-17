@@ -89,6 +89,7 @@ export class Bout {
     if(this.foe.id===3&&this.downs)wind-=.12;
     if(this.foe.id===8&&!this.fromLeft)wind+=.21;
     if(this.foe.id===9&&this.pattern%2)wind+=.14;
+    // Reserve enough time to read the prop and the final feint.
     if(this.foe.id>=7&&this.special)wind+=.36;
     this.start('wind',wind);
     this.emit('warn');
