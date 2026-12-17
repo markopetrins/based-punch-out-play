@@ -1,6 +1,6 @@
-import {storyFrame} from './motion.js?v=0.4.0';
-import {roster} from './roster.js?v=0.4.0';
-import {Bout} from './bout.js?v=0.4.0';
+import {storyFrame} from './motion.js?v=0.5.1';
+import {roster} from './roster.js?v=0.5.1';
+import {Bout} from './bout.js?v=0.5.1';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.4.0';
 import {sound,audioOn,filmSound} from './audio.js?v=0.5.0';
 import {endings,clock} from './endings.js?v=0.5.0';
@@ -21,7 +21,7 @@ const iconPaths={
   check:'<path d="m4 13 5 5L20 6"/>'
 };
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">'+iconPaths[k]+'</svg>';
-const esc=s=>String(s).replaceAll('&','&').replaceAll('<','<').replaceAll('>','>').replaceAll('"','"');
+const esc=s=>{const e={'&':'&'+'amp;','<':'&'+'lt;','>':'&'+'gt;','"':'&'+'quot;'};return String(s).replace(/[&<>"]/g,c=>e[c])};
 const get=()=>{try{return JSON.parse(localStorage.getItem('based-punch-out-v1'))||{}}catch{return {}}};
 const swatches=['#31d05c','#ff383f','#2998ff','#ffbd24','#cc66ff','#fcfaf0'];
 const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:true,...get()};
