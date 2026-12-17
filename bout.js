@@ -1,3 +1,4 @@
+import {expertStart} from './roster.js?v=0.7.0';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 export class Bout {
   constructor(foe, event=()=>{}) {
@@ -6,7 +7,7 @@ export class Bout {
     this.kd=0; this.downs=0; this.pattern=0; this.moves=0; this.elapsed=0;
     this.hurt=0; this.hit=0; this.swing=0; this.chain=0; this.slip=0; this.crouch=0;
     this.blockHigh=false;this.impactSide=1; this.freeze=0; this.blockDepth=0; this.parry=0;
-    this.finishTime=0; this.rise=0;
+    this.sympathy=0; this.finishTime=0; this.rise=0;
     this.keys=new Set(); this.start('bell',1.35);
   }
   start(state,duration){
@@ -20,7 +21,8 @@ export class Bout {
     if(this.state==='guard'&&!this.chipped)return this.weak;
     return null;
   }
-  get signature(){return this.foe.id>=7&&this.special&&(this.state==='wind'||this.state==='strike')}
+  get zap(){return this.foe.id===3&&this.special&&['wind','strike'].includes(this.state)}
+  get signature(){return this.foe.id>=expertStart&&this.special&&(this.state==='wind'||this.state==='strike')}
   get chained(){return this.foe.pattern[this.pattern]==='+'}
   press(key){
     if(this.keys.has(key))return;
@@ -87,20 +89,29 @@ export class Bout {
     this.special=++this.moves%3===2||this.feint;
     let wind=this.foe.wind+(this.feint?.31:0);
     if(this.foe.id===3&&this.downs)wind-=.12;
-    if(this.foe.id===8&&!this.fromLeft)wind+=.21;
-    if(this.foe.id===9&&this.pattern%2)wind+=.14;
+    if(this.foe.id===7&&!this.fromLeft)wind+=.21;
+    if(this.foe.id===8&&this.pattern%2)wind+=.14;
     // Reserve enough time to read the prop and the final feint.
-    if(this.foe.id>=7&&this.special)wind+=.36;
+    if(this.foe.id>=expertStart&&this.special)wind+=.36;
+    if(this.foe.id===3&&this.special)wind+=.42;
     this.start('wind',wind);
     this.emit('warn');
   }
   strike(){
-    this.start('strike',this.foe.id>=7&&this.special?.34:.23);
+    this.start('strike',this.zap ? .65 : this.signature ? .34 : .23);
     const free=this.swing<=0;
     this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
-      (!this.low&&this.keys.has('duck')));
+      (!this.zap&&!this.low&&this.keys.has('defend')));
     if(this.evaded){this.emit('miss');return}
-    const blocked=free&&this.keys.has('block');
+    if(this.zap){
+      // Sympathy bypasses gloves. No contact, recoil, hit stop or lost stars.
+      const loss=Math.min(this.hp,this.foe.damage);
+      this.hp-=loss;this.sympathy=.65;
+      this.emit('sympathy',loss);
+      if(!this.hp)this.fall(true);
+      return;
+    }
+    const blocked=free&&this.keys.has('defend');
     const damage=blocked?3:this.foe.damage+(this.special?6:0);
     this.hp=Math.max(0,this.hp-damage);
     this.blocked=blocked;
@@ -113,9 +124,10 @@ export class Bout {
   step(dt){
     if(this.state==='end'){this.finishTime+=dt;return}
     if(this.freeze>1e-6){this.freeze-=dt;return}
+    this.sympathy=Math.max(0,this.sympathy-dt);
     this.rise=Math.max(0,this.rise-dt);
     this.parry=Math.max(0,this.parry-dt);
-    this.blockDepth+=(Number(this.keys.has('block')||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
+    this.blockDepth+=(Number(this.keys.has('defend')||this.keys.has('high'))-this.blockDepth)*(1-Math.exp(-dt*26));
     this.elapsed+=dt;
     this.left-=dt;
     const onMat=this.state==='floor'||this.state==='knockdown';
@@ -129,7 +141,7 @@ export class Bout {
     const motion=!onMat&&!this.swing&&!this.hurt;
     const target=motion?Number(this.keys.has('right'))-Number(this.keys.has('left')):0;
     this.slip+=(target-this.slip)*(1-Math.exp(-dt*19));
-    this.crouch+=(Number(motion&&this.keys.has('duck'))-this.crouch)*(1-Math.exp(-dt*22));
+    this.crouch+=(Number(motion&&this.keys.has('defend')&&!(this.low&&['wind','strike'].includes(this.state)))-this.crouch)*(1-Math.exp(-dt*22));
     if(!onMat&&this.pending&&this.swingTime-this.swing+1e-6>=(this.arm==='power'?10:5)/60)this.land();
     if(this.state==='wind'&&this.feint&&this.left<this.foe.wind*.77){
       this.fromLeft=!this.fromLeft;this.feint=false;this.emit('warn');

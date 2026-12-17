@@ -1,12 +1,12 @@
-import {frames,pivots as baseAnchors} from './frames.js?v=0.4.0';
-import {poses,anchors} from './defense.js?v=0.4.0';
+import {frames,pivots as baseAnchors} from './frames.js?v=0.7.0';
+import {poses,anchors} from './defense.js?v=0.7.0';
 export const pivots=[...baseAnchors,...anchors];
 
 // Front-facing leg variant, shorts colour, waistband width in texture pixels.
 export const cast=[
  [0,'#fdf4ef',87],[3,'#edf3ff',97],[2,'#159955',88],
  [0,'#d32242',90],[3,'#f9f4e8',87],[1,'#cb1a42',85],
- [3,'#159451',90],[0,'#1c9b54',94],[0,'#353046',87],
+ [0,'#1c9b54',94],[0,'#353046',87],
  [3,'#3747b5',84],[1,'#ce2236',85]
 ];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
@@ -58,7 +58,7 @@ export function spriteBank(atlas,extra){
  });
  // Continue the costume through the lower body during the signature only.
  const suits=new Map();
- for(const [id,colour] of [[8,'#902338'],[9,'#243661'],[10,'#f8fbff']]){
+ for(const [id,colour] of [[7,'#902338'],[8,'#243661'],[9,'#f8fbff']]){
   const tint=rgb(colour);
   suits.set(id,recolour(source[104+cast[id][0]],(d,i,r,g,b,x,y)=>{
    if(y>=.83||Math.max(r,g,b)<35)return;
@@ -66,10 +66,10 @@ export function spriteBank(atlas,extra){
    shade(d,i,tint,Math.min(202,brightness));
   }));
  }
- tunban(suits.get(10));
+ tunban(suits.get(9));
  function dress({gloves,trunks}){
   const glove=rgb(gloves),short=rgb(trunks);
-  for(const id of [...Array.from({length:14},(_,i)=>i),102,103,108,109,110,111]){
+  for(const id of [...Array.from({length:14},(_,i)=>i),...Array.from({length:8},(_,i)=>94+i),102,103,108,109,110,111]){
    bank[id]=recolour(source[id],(d,i,r,g,b,x,y)=>{
     if(g<r+12||g<b+12)return;
     const waist=Math.abs(x-pivots[id])<(id===12?66:id===11?53:62);

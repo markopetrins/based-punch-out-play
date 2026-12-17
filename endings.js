@@ -9,18 +9,18 @@ export const endings=[
  ['Appearance fee',5.6,[
   [0,'Ringside','Mayweather opens his loser’s purse.'],
   [2.3,'Mayweather','You want a rematch? I take direct deposit.']]],
- ['One more flight',5.8,[
-  [0,'Ringside','Rocky asks for directions to the elevator.'],
-  [2.6,'Balboa','Nah. I’ll take the stairs.']]],
+ ['Chat, we’re airborne',11,[
+  [0,'Piker','Asmongold! Come get your mods!'],
+  [2.2,'Ringside','A squad of cockroaches escorts Hasan out of the ring.'],
+  [4.4,'Piker','Asmongold, how did they get badges?'],
+  [6.6,'Gate agent','Deportation flight to Turkey. Last call for Mr. Piker.'],
+  [8.7,'Piker','Asmongold! They gave me a middle seat!']]],
  ['Paid promotion',5.4,[
   [0,'Paul','This knockout was brought to you by…'],
   [2.4,'Referee','Skip ad.']]],
  ['Encore',5.8,[
   [0,'Ringside','Pacquiao takes the karaoke mic.'],
   [2.5,'Pacquiao','You won the fight. I get the last verse.']]],
- ['Well done',5.8,[
-  [0,'Canelo','I said I’d cook tonight.'],
-  [2.4,'Your corner','You asked for medium rare. He heard well done.']]],
  ['Second wind',11.8,[
   [0,'Ringside','You call for the medics and kneel beside Clavicular.'],
   [1.75,'Ringside','You give him Narcan.'],
@@ -48,9 +48,8 @@ export const endings=[
 // One-shot sound events. The playback clock consumes each cue only once.
 const cues=[
  [[2.2,'shutter'],[3.35,'shutter']],[[1.3,'mic'],[2.6,'mute']],
- [[1.4,'cash'],[2.4,'cash'],[3.4,'cash']],[[2.6,'run'],[3.55,'run'],[4.5,'run']],
+ [[1.4,'cash'],[2.4,'cash'],[3.4,'cash']],[[.4,'radio'],[2.2,'run'],[4.4,'run'],[6.6,'chime'],[8.7,'jet']],
  [[1,'cash'],[2.4,'mute']],[[1.1,'sing'],[2.5,'sing'],[4,'sing']],
- [[1.55,'toss'],[2.4,'catch'],[3.55,'toss'],[4.4,'catch']],
  [[1.9,'puff'],[3.6,'rise'],[8.5,'club'],[9.7,'club'],[10.9,'club']],
  [[.3,'siren'],[2.35,'click'],[5.3,'siren'],[8.4,'bars']],
  [[1.4,'rise'],[5.4,'toss'],[6.15,'splat'],[8,'toss'],[8.75,'splat']],

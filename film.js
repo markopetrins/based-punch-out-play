@@ -1,15 +1,15 @@
-import {reel} from './reel.js?v=0.5.0';
+import {reel} from './reel.js?v=0.7.0';
 const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  img.src='./assets/'+name+'.webp';
+  img.src='./assets/'+name+'.webp?v=0.7.0';
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
  return loaded.get(name);
 }
 export function preloadFilm(id){
- return Promise.all([texture('actors'),texture('arena'),id>=7?texture('locations'):null,id===7?texture('rescue'):null])
+ return Promise.all([texture('actors'),texture('arena'),id>=6||id===3?texture('locations'):null,id===6?texture('rescue'):null])
    .catch(()=>null);
 }
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -82,14 +82,25 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
    box(x,y,31,15,'#07513d');box(x+2,y+2,27,11,'#91ef95');box(x+12,y+3,7,9,'#1a895f');
   }
  }else if(id===3){
-  const u=phase(t,2.35,5.5);
-  for(let i=0;i<13;i++){
-   const x=124+i*44,y=feet-i*14;
-   box(x,y,44,360-y,'#232753');box(x,y,44,4,'#a7cdff');box(x,y+5,44,4,'#070824');
+  // The escort crosses the ring, tunnel and finally the runway.
+  if(t>=6.6)scene(3);
+  else if(t>=4.4)scene(2);
+  if(t<8.7){
+   const x=t<4.4?tween(t,1.55,4.4,280,737):t<6.6?tween(t,4.4,6.6,-30,688):tween(t,6.6,8.7,-32,516);
+   const size=t<4.4?207:t<6.6?186:148;
+   if(t>=6.6){sprite(62,487,214,106,false);text('ISTANBUL   /   FINAL CALL',320,43,15)}
+   else if(t<1.55||t>=4.4)text('ASMONGOLD!',Math.min(525,Math.max(113,x)),68,17);
+   for(let i=0;i<6;i++){
+    if(i===3)sprite(54+Math.floor(t*6)%2,x,feet-step(t),size);
+    const dir=i%2?1:-1,offset=dir*(81+25*(i%3)+tween(t,0,1.45,310,0));
+    sprite(60,x+offset+sin(t*14+i)*6,feet+(i-3)*9-step(t+i*.07),size*(.34+i*.035));
+   }
+  }else{
+   const u=phase(t,8.7,11);
+   sprite(62,96+685*u*u,244-225*u*u,78,false);
+   text('TURKEY   /   DEPARTED',320,52,19);
+   text('ASMONGOLD…',320,306,18,'#ffffff');
   }
-  const x=96+505*u;
-  sprite(54+(t<2.35?0:Math.floor(t*7)%2),x,feet-Math.max(0,Math.floor((x-124)/44))*14-8*Math.abs(sin(t*7*PI)),156,false);
-  if(t>2.6)text('ROUND 2?',140,72,16);
  }else if(id===4){
   sprite(t<1.1?56:57,320,feet,252+bob);
   if(t>2.4){
@@ -107,11 +118,6 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
    box(x,y,13,9,color);box(x+10,y-20,4,25,color);box(x+10,y-20,10,5,color);
   }
  }else if(id===6){
-  const toss=t>=1.55&&t<2.4||t>=3.55&&t<4.4;
-  sprite(toss?61:60,320,feet,258+bob);
-  for(const time of [2.4,4.4])stars(379,161,t-time,10,'#ffb948');
-  if(t>=4.4)text('CHEF KO',480,68,14);
- }else if(id===7){
   if(t<3.6){
    if(t>=1.72&&t<2.78)c.drawImage(rescue,0,0,640,360);
    else{
@@ -128,8 +134,8 @@ export function drawFilm(c,[actors,arena,locations,rescue],id,t){
    sprite(4+gait(t),x,325-step(t),188);
    for(let i=0;i<8;i++)box(i*87,350,52,3,i%2?'#f28cff':'#78dcff');
   }
- }else if(id===8||id===10){
-  const ice=id===10,base=ice?24:16;
+ }else if(id===7||id===9){
+  const ice=id===9,base=ice?24:16;
   if(t<5.3){
    const k=t<.85?0:t<1.48?1:t<2.1?2:3;
    if(t<2.8)sprite(base+k,320,feet,[190,210,227,242][k]);

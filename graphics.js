@@ -1,9 +1,9 @@
-import {pivots,spriteBank} from './boxers.js?v=0.4.0';
-import {fighterMotion} from './motion.js?v=0.4.0';
+import {pivots,spriteBank} from './boxers.js?v=0.7.0';
+import {fighterMotion} from './motion.js?v=0.7.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image();
-extra.src='./assets/defense.png';
-atlas.src='./assets/fighters-hd.png';
+extra.src='./assets/defense.png?v=0.7.0';
+atlas.src='./assets/fighters-hd.png?v=0.7.0';
 let sprites;
 export const ready=Promise.all([atlas.decode(),extra.decode()]).then(()=>{sprites=spriteBank(atlas,extra)});
 export function dress(colors){sprites.dress(colors)}
@@ -88,17 +88,17 @@ function signatureFX(a,b){
  const striking=b.state==='strike',t=striking?b.duration-b.left:-b.left;
  const flight=Math.min(1,Math.max(0,1+t/.22));
  const foe=b.foe.id,side=b.fromLeft?-1:1;
- const x=a.x-(foe===8?9:foe===9?5:0),y=a.y-(foe===8?30:24);
+ const x=a.x-(foe===7?9:foe===8?5:0),y=a.y-(foe===7?30:24);
  const dx=-14+side*5-x,dy=(b.low?90:68)-y;
  ctx.save();
  ctx.globalAlpha=Math.max(0,1-Math.max(0,t)*3.3);
  const dot=(x,y,c,size)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),size,size)};
- if(foe===7){
+ if(foe===6){
   for(let i=0;i<32;i++){
    const u=i*Math.PI/16,r=18+flight*13+Math.max(0,t)*60;
    for(let j=0;j<4;j++)dot(x+Math.cos(u)*(r+j),y+Math.sin(u)*(r+j),j?'#ffce20':'#fffbd1',1);
   }
- }else if(foe===8){
+ }else if(foe===7){
   for(let k=0;k<3;k++){
    const f=Math.max(0,flight-.27*k),r=Math.max(1,2+f*7+t*13);
    if(!f)continue;
@@ -107,7 +107,7 @@ function signatureFX(a,b){
     dot(x+dx*f+Math.cos(u)*r,y+dy*f+Math.sin(u)*r*.65,i%2?'#cbddff':'#f6faff',1.5);
    }
   }
- }else if(foe===9){
+ }else if(foe===8){
   for(let i=0;i<74;i++){
    const f=flight*(i+1)/74,spread=f*(10+18*Math.max(t,0));
    dot(x+dx*f+Math.sin(i*7+t*17)*spread,y+dy*f+Math.cos(i*3)*spread*.6,
@@ -120,6 +120,75 @@ function signatureFX(a,b){
   }
  }
  ctx.restore();
+}
+function dogZap(b){
+ const t=b.state==='wind'?-b.left:b.duration-b.left;
+ const jump=t>=0&&t<.35;
+ const dog=sprites.bank[t<-.45?168:t<0?169:jump?170:171];
+ const x=34,y=100-(jump&&!reduced?Math.sin(t/.35*Math.PI)*9:0);
+ const w=28*dog.width/dog.height;
+ ctx.save();
+ ctx.fillStyle='#06042988';ctx.fillRect(x-13,99,26,2);
+ ctx.drawImage(dog,x-w/2,y-28,w,28);
+ if(jump&&!reduced){
+  // Draw the lightning only between the remote and the dog.
+  for(let i=0;i<26;i++){
+   const u=i/26;
+   const px=Math.round(21+u*13+((i+Math.floor(t*16))%8-4)*.87);
+   const py=Math.round(43+u*(y-71));
+   ctx.fillStyle='#2387fc';ctx.fillRect(px-1,py-1,4,4);
+   ctx.fillStyle='#fff35b';ctx.fillRect(px,py,2,2);
+  }
+ }
+ if(b.sympathy>0){
+  const heart=['01100110','11101111','11110111','11101111','01110110','00101000','00010000'];
+  ctx.fillStyle='#ff2857';
+  heart.forEach((row,j)=>[...row].forEach((v,i)=>{
+   if(v==='1')ctx.fillRect(-28+i*2,34+15*b.sympathy+j*2,2,2);
+  }));
+ }
+ ctx.restore();
+}
+// Drop trajectories are a function of simulation time so pausing freezes them.
+const drops={3:'emblem',6:172,7:173,8:174,9:175};
+function knockout(b){
+ if(b.downs<b.foe.lives||!(b.state==='knockdown'||b.state==='end'&&b.win))return;
+ const age=b.state==='end'?2.25+b.finishTime:b.duration-b.left;
+ const prop=drops[b.foe.id];
+ for(let i=0;i<8;i++){
+  const t=age-.08-i*.078;
+  if(t<0)continue;
+  const dir=i%2?1:-1;
+  const u=Math.min(1,t/(.77+.07*(i%3)));
+  const ground=94+Math.floor(i/4)*11+i%2*3;
+  const dx=dir*(19+Math.floor(i%4/2)*15+Math.floor(i/4)*5);
+  const x=6+dx*(reduced?1:1-(1-u)**2);
+  const bounce=Math.max(0,t-(.77+.07*(i%3)));
+  const y=reduced?ground:ground-(51-i*2)*(1-u)-92*u*(1-u)-Math.max(0,65*bounce-190*bounce*bounce);
+  ctx.save();
+  ctx.fillStyle='#0a07296e';ctx.fillRect(x-4,ground+4,8,1.25);
+  ctx.translate(x,y);
+  if(!reduced)ctx.rotate(dir*(u*6.28+(i%4-1.5)*.32));
+  if(prop==='emblem'){
+   // Pixel hammer and sickle.
+   const rows=['00000001000','00011000100','00111100010','01111000011','00101100011','00000110011','01000011110','01100111100','00111110110','01100000011','11000000000'];
+   ctx.fillStyle='#bb1529';ctx.fillRect(-6,-6,12,12);
+   ctx.fillStyle='#ffdc29';
+   rows.forEach((row,j)=>[...row].forEach((v,k)=>{if(v==='1')ctx.fillRect(k-5.5,j-5.5,1,1)}));
+  }else if(prop){
+   const s=sprites.bank[prop],scale=prop===172?14:12;
+   const h=scale*s.height/Math.max(s.width,s.height),w=h*s.width/s.height;
+   ctx.drawImage(s,-w/2,-h/2,w,h);
+   if(prop===173){
+    ctx.rotate(-.33);ctx.font='bold 3px sans-serif';ctx.fillStyle='#ffd978';ctx.textAlign='center';ctx.fillText('JW',0,2);
+   }
+  }else{
+   ctx.globalAlpha=Math.max(0,1-t*.8);
+   ctx.fillStyle='#ffe43e';ctx.fillRect(-3,-1,6,2);ctx.fillRect(-1,-3,2,6);
+   ctx.fillStyle='#fffae5';ctx.fillRect(-1,-1,2,2);
+  }
+  ctx.restore();
+ }
 }
 export function paint(b,dt){
  const W=canvas.width,H=canvas.height;
@@ -149,5 +218,7 @@ export function paint(b,dt){
  }
  ctx.drawImage(hero,-63,24,126,124);
  signatureFX(a,b);
+ if(b.zap)dogZap(b);
+ knockout(b);
  effects(dt);
 }

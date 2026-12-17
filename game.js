@@ -1,10 +1,11 @@
-import {storyFrame} from './motion.js?v=0.4.0';
-import {roster} from './roster.js?v=0.4.0';
-import {Bout} from './bout.js?v=0.4.0';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.4.0';
-import {sound,audioOn,filmSound} from './audio.js?v=0.5.0';
-import {endings,clock} from './endings.js?v=0.5.0';
-import {preloadFilm,drawFilm} from './film.js?v=0.5.0';
+import {gestures} from './gestures.js?v=0.7.0';
+import {storyFrame} from './motion.js?v=0.7.0';
+import {roster,careerWins,expertStart} from './roster.js?v=0.7.0';
+import {Bout} from './bout.js?v=0.7.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.7.0';
+import {sound,audioOn,filmSound} from './audio.js?v=0.7.0';
+import {endings,clock} from './endings.js?v=0.7.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.7.0';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');
@@ -21,14 +22,16 @@ const iconPaths={
   check:'<path d="m4 13 5 5L20 6"/>'
 };
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">'+iconPaths[k]+'</svg>';
-const esc=s=>String(s).replaceAll('&','&').replaceAll('<','<').replaceAll('>','>').replaceAll('"','"');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const get=()=>{try{return JSON.parse(localStorage.getItem('based-punch-out-v1'))||{}}catch{return {}}};
 const swatches=['#31d05c','#ff383f','#2998ff','#ffbd24','#cc66ff','#fcfaf0'];
 const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:true,...get()};
-profile.wins=Math.min(11,Math.max(0,Number(profile.wins)|0));
+profile.wins=careerWins(profile);
+profile.careerVersion=2;
+let touchInput;
 function save(){try{localStorage.setItem('based-punch-out-v1',JSON.stringify(profile))}catch{$('#announcer').textContent='Saving is unavailable in this browser.'}}
 let movie=null;
-let screen='',rank=Math.min(10,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
+let screen='',rank=Math.min(roster.length-1,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
 const btn=(id,label,ic='',extra='')=>'<button class="action '+extra+'" data-go="'+id+'"><span>'+(ic?icon(ic):'')+label+'</span></button>';
 const tool=(id,ic,text)=>'<button data-go="'+id+'" class="tool" aria-label="'+text+'" title="'+text+'">'+icon(ic)+'</button>';
 function tools(){
@@ -37,7 +40,7 @@ function tools(){
   (document.fullscreenEnabled?tool('full','full',document.fullscreenElement?'Exit fullscreen':'Fullscreen'):'');
 }
 function page(id,html){
-  cancelAnimationFrame(sceneTimer);movie=null;
+  cancelAnimationFrame(sceneTimer);movie=null;touchInput?.reset();touchInput=null;
   screen=id; main.innerHTML=html;main.scrollTop=0;game.className=id;focus=0;tools();
   main.querySelectorAll('[data-pose]').forEach(el=>portrait(el,+el.dataset.pose));
   $('#announcer').textContent=main.querySelector('h1,h2')?.textContent||id;
@@ -47,15 +50,15 @@ const foePic=(id,pose=0)=>frame(storyFrame(id,pose),'rival');
 const close=tool('home','close','Back to title');
 function home(){
   paused=false;bout=null;dress(profile);
-  const circuit=roster.slice(7).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
-  const status=profile.wins>=11?'Circuit cleared':profile.wins>=7?'Unlocked · '+(profile.wins-7)+' / 4 beaten':'Locked · '+(7-profile.wins)+(profile.wins===6?' win':' wins')+' to go';
+  const circuit=roster.slice(expertStart).map(r=>`<span class="mug"><span class="shot">${foePic(r.id,6)}</span><b>${r.name}</b><small>${r.special}</small></span>`).join('');
+  const status=profile.wins>=roster.length?'Circuit cleared':profile.wins>=expertStart?'Unlocked · '+(profile.wins-expertStart)+' / 4 beaten':'Locked · '+(expertStart-profile.wins)+(profile.wins===expertStart-1?' win':' wins')+' to go';
   page('home',`<section class="titleMenu">
     <h1 aria-label="Based Punch Out!!">
       <span class="logo top" data-text="BASED">BASED</span>
       <span class="logo bottom" data-text="PUNCH OUT!!">PUNCH OUT!!</span>
     </h1>
     <div class="options">
-      ${btn('ladder',profile.wins===11?'Replay career':profile.wins?'Continue career':'Start career','play','gold')}
+      ${btn('ladder',profile.wins===roster.length?'Replay career':profile.wins?'Continue career':'Start career','play','gold')}
       ${btn('locker','My fighter','person')}
       ${btn('guide','How to play','controls')}
     </div>
@@ -66,22 +69,17 @@ function home(){
   </button>`);
 }
 function ladder(){
-  const f=roster[rank],expert=rank>=7;
-  const card=(r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':i<profile.wins?'beaten':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?'<i>KO</i>':''}<b>${r.name.split(' ').pop()}</b></button>`;
-  const stat=(label,n)=>`<div class="stat"><span>${label}</span><span class="leds" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('')}</span></div>`;
-  page('ladder',`<div class="panel roster ${expert?'expert':''}">${close}
-    <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / 11 beaten</em></div>
+  const f=roster[rank];
+  const displayed=roster.map((r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?icon('check'):''}</button>`).join('');
+  page('ladder',`<div class="panel roster">${close}
+    <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / ${roster.length} beaten</em></div>
     <div class="match"><div class="spot">${foePic(rank)}</div>
-    <div class="dossier"><em>${expert?'Expert circuit':'Champions & contenders'} · ${String(rank+1).padStart(2,'0')}</em>
-    <h3>${f.name}</h3><p>“${f.title}”</p>
-    ${stat('Power',f.damage-10)}${stat('Speed',Math.min(5,1+Math.round((.92-f.wind)*11)))}${stat('Heart',f.lives+2)}
-    <div class="move">Special &nbsp; <b>${f.special}</b></div>
+    <div><em>${rank<expertStart?'Champions & contenders':'Expert circuit'} · ${String(rank+1).padStart(2,'0')}</em>
+    <h3>${f.name}</h3><p>“${f.title}”</p><div class="move">Special &nbsp; <b>${f.special}</b></div>
     ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}
     ${rank<profile.wins?'<button class="rewatch" data-go="watch">Replay ending</button>':''}</div></div>
-    <div class="cards">
-      <section class="tier"><h4>Champions & contenders</h4><div class="slots">${roster.slice(0,7).map(card).join('')}</div></section>
-      <section class="tier elite"><h4>Expert circuit</h4><div class="slots">${roster.slice(7).map((r,i)=>card(r,i+7)).join('')}</div></section>
-    </div>
+    <div class="slots">${displayed}</div>
+    <div class="division"><span>Champions & contenders</span><span>Expert circuit</span></div>
   </div>`);
 }
 function locker(){
@@ -94,11 +92,11 @@ function locker(){
     ${btn('save','Save fighter','check','gold')}</div></div></section>`);
 }
 function guide(){
-  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck a head shot'],['Space','Block for reduced damage'],['L','Star punch at full power'],['Esc','Pause or resume']];
+  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Star punch at full power'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
     <p>Gloves up? Punch the body. Gloves low? Aim for the head. Slip in the final indicated direction. On <b>COUNTER</b>, alternate hands.</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
-    <p>On touch screens, hold High while punching to aim up. If knocked down, tap either punch repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
+    <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full star meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
 let sceneTimer;
 function intro(){
@@ -117,7 +115,6 @@ function intro(){
     sceneTimer=requestAnimationFrame(animate);
   }
 }
-const buttons=[['left','Left'],['duck','Duck'],['right','Right'],['block','Block'],['high','High'],['jab','Jab'],['cross','Cross'],['power','Star']];
 function fight(){
   preloadFilm(rank);
   paused=false;ending=0;clearFX();
@@ -127,11 +124,12 @@ function fight(){
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
   page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(roster[rank].name,'rival')}</div>
-    <div class="power"><span>★</span><div id="meter">${'<i></i>'.repeat(6)}</div><strong id="powertext"></strong></div>
+    <button class="power" data-go="power" aria-label="Star punch"><span>★</span><span id="meter">${'<i></i>'.repeat(6)}</span><strong id="powertext"></strong></button>
     <div id="banner" role="status"></div>
-    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK</span><span><kbd>SPACE</kbd> BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
-    <div class="pad">${buttons.map(([k,t])=>`<button data-key="${k}">${t}</button>`).join('')}</div>
+    <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK / BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> STAR</span></div>
+    <div class="touchTips"><span>Tap to punch</span><span>↑ Head</span><span>↔ Slip</span><span>Hold to guard</span></div>
     <div id="overlay"></div>`);
+  touchInput=gestures(bout);
   hud();
 }
 function put(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value}
@@ -147,12 +145,16 @@ function hud(){
   let message='',sub='',type=b.state;
   if(b.state==='bell')message=b.left>.55?'READY':'FIGHT!';
   if(b.state==='wind'||b.state==='strike'&&b.signature){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
+  if(b.zap&&b.state==='strike'){
+    message=b.evaded?'LOOKED AWAY':'SYMPATHY';
+    sub=b.evaded?'Safe':'−'+b.foe.damage+' HP';
+  }
   if(b.opening==='both'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Star punch ready':'Punch now'}
   if(b.state==='guard'||b.state==='recover'){
     const touch=matchMedia('(pointer:coarse),(max-width:850px)').matches;
     if(b.opening){
       message=b.opening==='body'?'BODY OPEN':'HEAD OPEN';
-      sub=touch?(b.opening==='body'?'Jab or cross':'High + punch'):(b.opening==='body'?'J / K':'W + J / K');
+      sub=touch?(b.opening==='body'?'Tap left or right':'Swipe up'):(b.opening==='body'?'J / K':'W + J / K');
     }else if(!b.hit){message='GUARD UP';type='covered'}
     if(b.parry>0){message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
   }
@@ -166,7 +168,7 @@ function hud(){
 }
 function pause(){
   if(screen!=='fight'||bout.state==='end')return;
-  paused=!paused;bout.keys.clear();tools();
+  paused=!paused;touchInput.reset();bout.keys.clear();tools();
   $('#overlay').innerHTML=paused?`<section class="panel compact"><h2>Paused</h2>${btn('pause','Resume','play','gold')}${btn('retry','Restart bout')}${btn('home','Main menu')}</section>`:'';
 }
 function showMovie(finish){
@@ -209,10 +211,10 @@ function playMovie(dt){
 
 function result(){
   page('results','<div id="overlay"></div>');
-  const final=bout.win&&rank===10;
+  const final=bout.win&&rank===roster.length-1;
   $('#overlay').innerHTML=`<section class="panel compact">
     <em>${bout.reason} · Bout ${rank+1}</em><h2>${final?'Champion!':bout.win?'You win!':'Defeat'}</h2>
-    <p>${final?'All 11 opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
+    <p>${final?'All '+roster.length+' opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
     ${bout.win?btn('advance',final?'Fight card':'Next opponent','play','gold'):btn('retry','Rematch','play','gold')}
     ${bout.win?btn('replay','Replay ending','play'):''}
     ${btn('home','Main menu')}</section>`;
@@ -220,6 +222,10 @@ function result(){
 function act(el){
   if(!el||el.disabled)return;
   const action=el.dataset.go;
+  if(action==='power'){
+    if(touchInput&&!paused){bout.press('power');bout.release('power')}
+    return;
+  }
   if(action==='sound'){profile.sound=!profile.sound;save()}
   audioOn(profile.sound);sound('select');
   switch(action){
@@ -228,7 +234,7 @@ function act(el){
     case 'home':home();break;
     case 'locker':locker();break;
     case 'guide':guide();break;
-    case 'ladder':rank=Math.min(10,profile.wins);ladder();break;
+    case 'ladder':rank=Math.min(roster.length-1,profile.wins);ladder();break;
     case 'choose':rank=+el.dataset.rank;ladder();break;
     case 'intro':beat=0;intro();break;
     case 'next':beat++;intro();break;
@@ -238,7 +244,7 @@ function act(el){
     case 'replay':if(bout?.win)showMovie(result);break;
     case 'skip-film':movie?.finish();break;
     case 'toggle-film':toggleMovie();break;
-    case 'advance':rank=Math.min(10,rank+1);ladder();break;
+    case 'advance':rank=Math.min(roster.length-1,rank+1);ladder();break;
     case 'save':draft.name=$('#nickname').value.trim()||'Rookie';draft.sound=profile.sound;Object.assign(profile,draft);save();home();break;
     case 'dye':
       draft[el.dataset.key]=el.dataset.color;
@@ -248,7 +254,7 @@ function act(el){
 }
 document.addEventListener('click',e=>act(e.target.closest('[data-go]')));
 document.addEventListener('fullscreenchange',tools);
-const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'duck',ArrowDown:'duck',KeyW:'high',ArrowUp:'high',Space:'block',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
+const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'defend',ArrowDown:'defend',KeyW:'high',ArrowUp:'high',KeyJ:'jab',KeyK:'cross',KeyL:'power'};
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){
     if(e.key==='Enter')act($('[data-go="save"]'));
@@ -257,8 +263,8 @@ window.addEventListener('keydown',e=>{
   }
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   if(screen==='outro'){
-    if(e.key==='Escape'||e.code==='Space'||e.key==='Enter'&&e.target.tagName!=='BUTTON'){
-      e.preventDefault();if(!e.repeat){if(e.code==='Space')toggleMovie();else movie?.finish()}
+    if(e.key==='Escape'||e.code==='KeyP'||e.key==='Enter'&&e.target.tagName!=='BUTTON'){
+      e.preventDefault();if(!e.repeat){if(e.code==='KeyP')toggleMovie();else movie?.finish()}
     }
     return;
   }
@@ -270,12 +276,13 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(screen==='fight'&&!paused&&bout.state!=='end'){
+    if(e.key===' '){e.preventDefault();return}
     if(codes[e.code]){e.preventDefault();if(!e.repeat)bout.press(codes[e.code])}
     return;
   }
   if(e.repeat)return;
   if(screen==='ladder'&&['ArrowLeft','ArrowRight'].includes(e.key)){
-    rank=Math.min(10,profile.wins,Math.max(0,rank+(e.key==='ArrowRight'?1:-1)));ladder();return;
+    rank=Math.min(roster.length-1,profile.wins,Math.max(0,rank+(e.key==='ArrowRight'?1:-1)));ladder();return;
   }
   const list=[...main.querySelectorAll('.action')];
   if(!list.length)return;
@@ -286,17 +293,17 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>bout?.release(codes[e.code]));
-const pointers=new Map();
 main.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.pad button');
-  if(!b||paused||!bout)return;
-  e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('held');
-  pointers.set(e.pointerId,b);bout.press(b.dataset.key);
+  if(!touchInput||paused||e.target.closest('button,#overlay')||e.button!==0)return;
+  e.preventDefault();main.setPointerCapture(e.pointerId);
+  touchInput.down(e.pointerId,e.clientX,e.clientY,main.clientWidth);
 });
+main.addEventListener('pointermove',e=>touchInput?.move(e.pointerId,e.clientX,e.clientY));
 for(const type of ['pointerup','pointercancel','lostpointercapture'])main.addEventListener(type,e=>{
-  const b=pointers.get(e.pointerId);if(!b)return;
-  pointers.delete(e.pointerId);b.classList.remove('held');bout?.release(b.dataset.key);
+  if(type==='pointerup')touchInput?.move(e.pointerId,e.clientX,e.clientY);
+  touchInput?.up(e.pointerId,type!=='pointerup');
 });
+main.addEventListener('contextmenu',e=>{if(touchInput&&!paused)e.preventDefault()});
 function suspend(){if(screen==='fight'&&!paused)pause();if(movie&&!movie.paused)toggleMovie()}
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
@@ -305,7 +312,7 @@ function loop(ms){
   const dt=Math.min(.18,(ms-last)/1000);last=ms;
   if(screen==='fight'&&!paused){
     acc+=dt;
-    while(acc>=1/120){bout.step(1/120);acc-=1/120}
+    while(acc>=1/120){touchInput.step(1/120);bout.step(1/120);acc-=1/120}
     hud();paint(bout,dt);
     if(bout.state==='end'&&ending<1.1){ending+=dt;if(ending>=1.1){if(bout.win)showMovie(result);else result()}}
   }

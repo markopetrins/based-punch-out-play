@@ -12,10 +12,10 @@ export const roster = [
   [0,'Ringside','Tonight\u2019s purse includes a small fee for every punch that misses.'],
   [6,'Mayweather','I take cash, card, and desperate swings.'],
   [1,'Your corner','Aim carefully. We parked in a paid lot.']]],
- ['Rocky Balboa','The Italian Stallion','Stallion Bolt','LrRL+lR',.75,11,2,[
-  [0,'Ringside','Rocky took the stairs to the arena. The arena is on the ground floor.'],
-  [6,'Balboa','So I went back up. Felt wrong to waste a good staircase.'],
-  [7,'Your corner','He\u2019s on his third training montage. Finish this before the fourth.']]],
+ ['Hasan Piker','The Livestreamer','Dog Zap','LrRL+lR',.75,11,2,[
+  [0,'Ringside','A golden retriever has taken the best seat in the house.'],
+  [6,'Piker','Chat, why is the remote in my glove?'],
+  [7,'Your corner','Dog Zap hits you right in the feelings. Slip as shown to look away.']]],
  ['Jake Paul','The Problem Child','West Coast Overhand','rR+LlR',.70,13,2,[
   [6,'Ringside','A contract slides under the ropes. It has a thumbnail and a shocked face.'],
   [1,'Paul','Before we touch gloves, this round is sponsored by\u2026'],
@@ -24,10 +24,6 @@ export const roster = [
   [0,'Ringside','Manny\u2019s corner wheels in a karaoke machine.'],
   [6,'Pacquiao','Pick a song. I\u2019ll take the high notes.'],
   [7,'Your corner','You\u2019re on percussion. Try to dodge the beat.']]],
- ['Canelo Alvarez','Pound for Pound','Iron Knockout','rLl+Rr+L',.63,14,2,[
-  [1,'Ringside','The judges have been handed menus. Apparently this is a cookout.'],
-  [0,'Canelo','How do you like your ribs?'],
-  [7,'Your corner','Attached. Tell him attached.']]],
  ['Clavicular','The Genetic Freak','Super Mog','F+RlfrL',.68,12,2,[
   [0,'Ringside','Clavicular has called a timeout to adjust the overhead lighting.'],
   [6,'Clavicular','Two degrees to the left. Now my jaw has home-field advantage.'],
@@ -45,3 +41,10 @@ export const roster = [
   [6,'Sneako','Get the wide angle. I need the whole swing in the shot.'],
   [7,'Your corner','Watch the fringe. If he rolls his shoulder, get out of the way.']]]
 ].map(([name,title,special,pattern,wind,damage,lives,story],id)=>({id,name,title,special,pattern,wind,damage,lives,story}));
+
+export const expertStart=roster.findIndex(r=>r.name==='Clavicular');
+export function careerWins(saved){
+ // Previous saves counted one additional win just before Expert.
+ const wins=Number(saved.wins)|0;
+ return Math.max(0,Math.min(roster.length,wins-Number(saved.careerVersion!==2&&wins>expertStart)));
+}

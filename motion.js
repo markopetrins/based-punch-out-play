@@ -1,4 +1,4 @@
-import {frames,pivots} from './frames.js?v=0.4.0';
+import {frames,pivots} from './frames.js?v=0.7.0';
 const clip=t=>Math.max(0,Math.min(1,t));
 export function ease(t){t=clip(t);return t*t*(3-2*t)}
 function key(t,points){
@@ -10,7 +10,7 @@ function key(t,points){
 const jab=[0,0,2,0,4,.56,5,1,7,1,10,.53,14,0];
 const upper=[0,0,5,0,8,.33,10,1,14,1,21,.42,26,0];
 // Glove centres measured from each player's source rectangle.
-const knuckles={6:[204,75],7:[178,74],8:[168,71],9:[145,24],103:[149,24]};
+const knuckles={97:[21,23],101:[46,20],6:[204,75],7:[178,74],8:[168,71],9:[145,24],103:[149,24]};
 export function gloveAt({id,x,y}){
  const [gx,gy]=knuckles[id];
  return [x+(gx-pivots[id])/4,y+(gy-frames[id][3])/4];
@@ -19,9 +19,9 @@ const round=value=>Math.round(value*4)/4;
 // The first 112 frames belong to the base atlas. The second atlas has four
 // guard poses per fighter, then four frames for each Expert signature.
 export const guardFrame=(foe,high,impact)=>112+foe*4+(high?0:2)+Number(impact);
-export const superFrame=(foe,phase)=>156+(foe-7)*4+phase;
+export const superFrame=(foe,phase)=>152+(foe-6)*4+phase;
 export function storyFrame(foe,pose){
- return foe>=7&&pose>=6?superFrame(foe,pose===6?1:3):14+foe*8+pose;
+ return foe>=6&&pose>=6?superFrame(foe,pose===6?1:3):14+foe*8+pose;
 }
 export function fighterMotion(b,still=false){
  const tick=Math.floor(b.elapsed*60),foe=b.foe.id;
@@ -54,9 +54,9 @@ export function fighterMotion(b,still=false){
  const load=key(swing,power?[0,0,4,1,9,0]:[0,0,2,.44,5,0]);
  const slip=b.slip,duck=b.crouch;
  const stagger=b.hurt>0&&!b.blocked;
- const punch=b.high?(left?9:103):left?6:7;
+ const punch=power?9:b.high?(left?101:103):left?97:7;
  const lowBlock=b.parry>0&&!b.blockHigh&&['guard','recover'].includes(b.state);
- const target=[a.x+(left?-3:2),a.y-(b.high?32:lowBlock?7:12)];
+ const target=[a.x+(left?(b.high?-5:-9):2),a.y-(b.high?32:lowBlock?7:12)];
  const incoming=[-10+sign*4,b.low?97:71];
  let hx=-20+slip*24+Math.abs(slip)*15,hy=112-beat+duck*16+Math.abs(slip)*5;
  h.id=!still&&tick%84>=74?102:0;h.step=round(slip*3);
@@ -67,9 +67,13 @@ export function fighterMotion(b,still=false){
  }else if(b.swing>0){
    const [gx,gy]=gloveAt({id:punch,x:0,y:0});
    const reach=h.force;
-   hx+=(target[0]-gx-hx)*reach-2*load;
+   // Begin stepping into a lead punch before extending the glove.
+   const shift=left?key(swing,[0,0,2,.3,5,1,7,1,14,0]):reach;
+   hx+=(target[0]-gx-hx)*shift-2*load;
    hy+=(target[1]-gy-hy)*reach+4*load;
-   h.id=reach>=.8?punch:reach>.15?8:5;
+   const ready=left?(b.high?99:95):5;
+   const extend=left?(b.high?100:96):8;
+   h.id=reach>=.8?punch:reach>.15?extend:ready;
  }else if(Math.abs(slip)>.20){
    h.id=slip<0?1:2;
  }else if(duck>.18)h.id=3;
@@ -77,9 +81,11 @@ export function fighterMotion(b,still=false){
  if(enemyDown){
    const time=b.state==='end'?3:age;
    const rise=b.downs<b.foe.lives?ease((time-1.48)/.42):0;
-   const fall=ease((time-.06)/.39)*(1-rise);
+   const final=b.downs>=b.foe.lives&&!still;
+   const fall=final?key(time,[0,0,.18,.08,.7,.39,1.17,1,1.31,.91,1.5,1]):ease((time-.06)/.39)*(1-rise);
    frame=fall>.58?5:fall>.14?4:3;
-   a.x=round(5+fall*7);a.y=round(66+fall*34);
+   a.x=round(5+fall*7+(final?Math.sin(fall*Math.PI)*5*(b.impactSide||1):0));
+   a.y=round(66+fall*34-(final?Math.sin(fall*Math.PI)*5:0));
    a.floor=101;a.flip=false;
    hx-=round(15*ease(time/.37));h.step=0;
  }
@@ -90,13 +96,16 @@ export function fighterMotion(b,still=false){
  }
  if(b.state==='end'&&b.win){h.id=13;hx=-23;hy=110}
  a.id=14+foe*8+frame;a.floorPose=frame===5;
- if(!hurt&&b.signature){
+ if(b.zap){
+   a.id=storyFrame(foe,strike||b.left<.19?7:6);
+   a.x=5;a.y=66+beat;a.floor=101;a.flip=false;a.force=0;
+ }else if(!hurt&&b.signature){
    const phase=strike?3:b.left<=.22?2:age<b.duration*.33?0:1;
    a.phase=phase;
    a.id=superFrame(foe,phase);
    // Props extend to screen right in the sheet. Aim them at the player's
    // starting lane on the left even if the warning switches direction.
-   a.flip=foe!==7;
+   a.flip=foe!==6;
    a.x=round(5+sign*(pull*2-a.force*4));
    a.y=round(66+beat+a.force*4);
    a.floor=101+round(a.force*4);

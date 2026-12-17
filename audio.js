@@ -17,6 +17,7 @@ function note(hz,to,dur,level,type='sine',delay=0){
 export function sound(kind){
   switch(kind){
     case 'select':note(440,880,.11,.25,'square');break;
+    case 'sympathy':note(1100,120,.17,.2,'sawtooth');note(350,185,.32,.3,'square',.12);break;
     case 'warn':note(370,600,.14,.16,'square');break;
     case 'swing':case 'miss':note(290,49,.13,.18,'sawtooth');break;
     case 'block':note(124,58,.15,.33,'triangle');break;
