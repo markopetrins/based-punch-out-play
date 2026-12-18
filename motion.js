@@ -130,12 +130,24 @@ export function fighterMotion(b,still=false){
    const phase=strike?3:b.left<=.22?2:age<b.duration*.33?0:1;
    a.phase=phase;
    a.id=superFrame(foe,phase);
-   // Props extend to screen right in the sheet. Aim them at the player's
-   // starting lane on the left, independent of the opening lean.
-   a.flip=foe!==6;
-   a.x=round(5+sign*(pull*2-a.force*4));
-   a.y=round(66+beat+a.force*4);
-   a.floor=101+round(a.force*4);
+   if(foe===9){
+     // The tassels start on screen right in the atlas. Show the committed
+     // side even on a feint, so the safe slip stays opposite the mat.
+     a.matSide=sign;
+     a.flip=b.fromLeft;
+     const load=still?1:ease(age/.26);
+     const swing=still?0:ease(1-b.left/.22);
+     const settle=strike&&!still?ease((age-.10)/.24):0;
+     const lean=strike?4*(1-settle):6*load-2*swing;
+     a.x=round(5+sign*lean);
+     a.y=round(66+beat-2*load+6*a.force);
+     a.floor=101+round(a.force*4);
+   }else{
+     a.flip=foe!==6;
+     a.x=round(5+sign*(pull*2-a.force*4));
+     a.y=round(66+beat+a.force*4);
+     a.floor=101+round(a.force*4);
+   }
  }else if(!hurt&&(b.state==='guard'||b.state==='recover')){
    const closed=!b.opening;
    const high=b.parry>0?b.blockHigh:closed?b.lastHigh!==false:b.opening==='body';

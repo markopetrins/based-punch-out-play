@@ -1,6 +1,6 @@
 import {injuryFrames,launchSheet} from './injuries.js?v=0.11.0';
 import {pivots,spriteBank} from './boxers.js?v=0.10.0';
-import {fighterMotion} from './motion.js?v=0.10.0';
+import {fighterMotion} from './motion.js?v=0.11.1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image(),shock=new Image();
 shock.src='./assets/jshock.webp?v=0.10.1';
@@ -86,6 +86,7 @@ function character(c,id,p,stage=0){
 // Project the effect from the prop toward the player's lane. The burst
 // reaches the target at contact and dissipates before the next windup.
 function signatureFX(a,b){
+ if(a.matSide)return matSweepFX(a,b);
  if(a.phase===undefined||a.phase<2||reduced)return;
  const striking=b.state==='strike',t=striking?b.duration-b.left:-b.left;
  const flight=Math.min(1,Math.max(0,1+t/.22));
@@ -115,13 +116,43 @@ function signatureFX(a,b){
    dot(x+dx*f+Math.sin(i*7+t*17)*spread,y+dy*f+Math.cos(i*3)*spread*.6,
      ['#ff8e17','#ffe75d','#ff5326'][i%3],i%3===0?1.75:1);
   }
- }else{
-  for(let i=0;i<28;i++){
-   const u=(flight-i*.012)*2.15-.5;
-   for(let k=0;k<3;k++)dot(a.x-Math.sin(u)*(23+k*3),a.y-11+Math.cos(u)*(21+k*2),k===1?'#ffda51':'#f9ffe8',1);
-  }
  }
  ctx.restore();
+}
+// Leading gold trim in poses 164–167, measured from the waist pivot.
+const matEdge=[[19,-37],[17,-40],[33,-17],[30,-34]];
+function matSweepFX(a,b){
+ const side=a.matSide,[dx,dy]=matEdge[a.phase];
+ const x=a.x+side*dx,y=a.y+dy;
+ const strike=b.state==='strike',t=strike?b.duration-b.left:-b.left;
+ const dot=(x,y,size,color)=>{
+  ctx.fillStyle=color;
+  ctx.fillRect(Math.round(x),Math.round(y),size,size);
+ };
+ // Keep the fringe visible through the whole wind-up, even with coaching off.
+ if(!strike){
+  const length=reduced?4:4+Math.round(1.5*Math.sin((b.duration-b.left)*14))+a.phase;
+  for(let k=-length;k<=length;k++){
+   const w=Math.abs(k)<2?3:1;
+   const color=Math.abs(k)<length-1?'#fffbd9':'#ffbf22';
+   dot(x+k,y-(w-1)/2,w,color);dot(x-(w-1)/2,y+k,w,color);
+  }
+  dot(x+side*4,y-3,1,'#fff695');dot(x-side*3,y+4,1,'#fff695');
+ }
+ if(reduced||t<-.22||t>.26)return;
+ // Sweep down the loaded side and clear the trail before the next wind-up.
+ const progress=Math.min(1,(t+.22)/.31);
+ const tail=Math.max(0,(t+.06)/.32);
+ for(let j=0;j<3;j++){
+  const r=34+2*j;
+  const end=progress-j*.045;
+  for(let u=tail+j*.05;u<end;u+=.012){
+   const angle=u*1.82-1;
+   const size=j===1&&u>tail+.13?1.25:.75;
+   const color=j===1?'#ffba19':u>end-.12?'#fff':'#fff6a0';
+   dot(a.x+side*r*Math.cos(angle),a.y-18+r*Math.sin(angle),size,color);
+  }
+ }
 }
 function dogZap(b){
  const t=b.state==='wind'?-b.left:b.duration-b.left;

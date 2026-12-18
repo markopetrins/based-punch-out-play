@@ -1,4 +1,4 @@
-import {expertStart} from './roster.js?v=0.10.3';
+import {expertStart} from './roster.js?v=0.11.1';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 const bars=[100,62,43]; // Opening health and the two possible recoveries.
 export class Bout {

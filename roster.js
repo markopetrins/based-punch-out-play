@@ -49,7 +49,7 @@ export const roster = [
  [9,'Sneako','Grifting Professional','Prayer Mat Sweep','F+R+lr+Lf+L+R',.55,15,3,[
   [6,'Ringside','Sneako steps into the ring in a white perahan tunban, carrying a rolled prayer mat.'],
   [6,'Sneako','Get the wide angle. I need the whole swing in the shot.'],
-  [7,'Your corner','Watch the fringe. If he rolls his shoulder, get out of the way.']]]
+  [7,'Your corner','Watch the gold flash. Slip away from that side of the mat.']]]
 ].map(([id,name,title,special,pattern,wind,damage,lives,story,dialogue])=>({id,name,title,special,pattern,wind,damage,lives,story,dialogue}));
 
 export const expertStart=roster.findIndex(r=>r.name==='Clavicular');
