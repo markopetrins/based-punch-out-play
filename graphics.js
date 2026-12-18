@@ -1,3 +1,4 @@
+import {injuryFrames,launchSheet} from './injuries.js?v=0.11.0';
 import {pivots,spriteBank} from './boxers.js?v=0.10.0';
 import {fighterMotion} from './motion.js?v=0.10.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5,8 +6,8 @@ const atlas=new Image(),extra=new Image(),shock=new Image();
 shock.src='./assets/jshock.webp?v=0.10.1';
 extra.src='./assets/defense.png?v=0.9.0';
 atlas.src='./assets/fighters-hd.png?v=0.9.0';
-let sprites;
-export const ready=Promise.all([atlas.decode(),extra.decode(),shock.decode()]).then(()=>{sprites=spriteBank(atlas,extra,shock)});
+let sprites,opponentFrame;
+export const ready=Promise.all([atlas.decode(),extra.decode(),shock.decode()]).then(()=>{sprites=spriteBank(atlas,extra,shock);opponentFrame=injuryFrames(sprites.bank)});
 export function dress(colors){sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
@@ -73,8 +74,8 @@ function effects(dt){
   return t<.65;
  });
 }
-function character(c,id,p){
- const s=sprites.bank[p.id];
+function character(c,id,p,stage=0){
+ const s=id<0?sprites.bank[p.id]:opponentFrame(p.id,stage,p.flip);
  if(!p.floorPose)sprites.legs(c,id,p);
  c.save();c.translate(p.x,p.y);if(p.flip)c.scale(-1,1);
  // Join the back-view shorts just beneath the belt, hiding the sheet cutoff.
@@ -213,7 +214,7 @@ export function paint(b,dt){
      const w=(a.walk!==undefined?12:a.floorPose?31:23)-i*i;
      ctx.fillRect(a.x-w,a.floor-1+i,w*2,1);
    }
-   character(ctx,b.foe.id,a);
+   character(ctx,b.foe.id,a,b.injuryStage);
  }
  // The last impact and falling items occupy the ring between the two boxers.
  const finalKO=!b.watch&&b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
@@ -277,5 +278,5 @@ function launch(progress,width,height){
    ctx.fillRect(Math.round(x-size*.36-tail),Math.round(y+(i-4)*3),4+tail*.5,1);
   }
  }
- ctx.drawImage(shock,0,672,224,224,Math.round(x-size/2),Math.round(y-size/2),size,size);
+ ctx.drawImage(launchSheet(shock),0,672,224,224,Math.round(x-size/2),Math.round(y-size/2),size,size);
 }

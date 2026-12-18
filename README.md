@@ -14,4 +14,4 @@ Win six bouts to unlock the four opponents in the Expert Circuit. Each bout has 
 | Get up | Repeat J / K | Tap repeatedly |
 | Pause | Escape | Tap pause |
 
-Finish all ten bouts to unlock fight cues. Hold the indicated direction through impact or swipe once during the warning. Switch hands after a counter. Slip to avoid sympathy damage during Dog Zap. Use the Fight Card to replay completed bouts and endings. Progress and fighter colours are stored in this browser.
+Landed punches leave bruises and split lips that persist through knockdowns. Rematches start fresh. Finish all ten bouts to unlock fight cues. Hold the indicated direction through impact or swipe once during the warning. Switch hands after a counter. Slip to avoid sympathy damage during Dog Zap. Use the Fight Card to replay completed bouts and endings. Progress and fighter colours are stored in this browser.

@@ -1,3 +1,4 @@
+import {launchSheet} from './injuries.js?v=0.11.0';
 import {delivery} from './shock.js?v=0.10.0';
 import {reel} from './reel.js?v=0.9.0';
 import {streamCut} from './endings.js?v=0.10.0';
@@ -12,7 +13,7 @@ function texture(name){
  return loaded.get(name);
 }
 export function preloadFilm(id){
- if(id===2)return Promise.all([texture('jshock'),texture('cuffem')]).catch(()=>null);
+ if(id===2)return Promise.all([texture('jshock').then(launchSheet),texture('cuffem')]).catch(()=>null);
  if(id===3)return texture('stream').then(stream=>[stream]).catch(()=>null);
  return Promise.all([
   texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,

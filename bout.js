@@ -1,10 +1,13 @@
 import {expertStart} from './roster.js?v=0.10.3';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
+const bars=[100,62,43]; // Opening health and the two possible recoveries.
 export class Bout {
   constructor(foe, event=()=>{}) {
     this.foe=foe; this.emit=event;
     this.watch=foe.special==='Shock O Clock';this.rayHit=false;
-    this.hp=100; this.rival=100; this.charge=0; this.time=180;
+    this.hp=100; this.rival=bars[0];
+    this.totalHP=bars.slice(0,foe.lives).reduce((a,b)=>a+b,0);
+    this.damageDealt=0; this.charge=0; this.time=180;
     this.kd=0; this.downs=0; this.pattern=0; this.moves=0; this.elapsed=0;
     this.hurt=0; this.hit=0; this.swing=0; this.chain=0; this.slip=0; this.crouch=0;
     this.blockHigh=false;this.impactSide=1; this.freeze=0; this.blockDepth=0; this.parry=0;
@@ -13,6 +16,17 @@ export class Bout {
   }
   start(state,duration){
     this.state=state; this.left=this.duration=duration;
+  }
+  get injuryStage(){
+    if(!this.damageDealt)return 0;
+    if(this.foe.dialogue)return 2;
+    const lost=this.damageDealt/this.totalHP;
+    return lost>=.75?4:lost>=.48?3:lost>=.22?2:1;
+  }
+  damageOpponent(damage){
+    const actual=Math.min(this.rival,damage);
+    this.damageDealt+=actual;
+    this.rival-=actual;
   }
   get cue(){return this.fromLeft?'RIGHT':'LEFT'}
   get weak(){return (this.pattern+this.foe.id)%2?'head':'body'}
@@ -68,7 +82,7 @@ export class Bout {
     const power=this.arm==='power';
     if(this.watch){
       if(!this.opening)return;
-      this.rival=0;this.downs=1;this.keys.clear();
+      this.damageOpponent(this.rival);this.downs=1;this.keys.clear();
       this.lastHigh=this.high;this.hit=this.hitTime=.16;this.freeze=.1;
       this.start('launch',1.03);
       this.emit('smash',100);
@@ -87,7 +101,7 @@ export class Bout {
       this.parry=.18;this.blockHigh=this.high;this.freeze=2/60;
       this.emit('block',0);return;
     }
-    this.parry=0;this.rival=Math.max(0,this.rival-damage);
+    this.parry=0;this.damageOpponent(damage);
     this.hit=this.hitTime=power?.36:.18;
     this.impactSide=this.arm==='jab'?1:-1; this.lastHigh=this.high;
     this.freeze=power?6/60:2/60;
@@ -207,7 +221,7 @@ export class Bout {
     }
     if(this.state==='knockdown'){
       if(this.downs<this.foe.lives&&this.left<=3.1){
-        this.rival=this.downs===1?62:43;this.guard(1.1);this.emit('bell');
+        this.rival=bars[this.downs];this.guard(1.1);this.emit('bell');
       }else if(this.downs>=this.foe.lives&&this.left<=2.75)this.end(true,this.downs===3?'TKO':'Knockout');
       return;
     }
