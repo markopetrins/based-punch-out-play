@@ -29,6 +29,9 @@ const profile={name:'Rookie',gloves:swatches[0],trunks:swatches[0],wins:0,sound:
 profile.wins=careerWins(profile);
 profile.careerVersion=2;
 let touchInput;
+// On-screen coaching prompts (slip direction, open targets, counters) unlock after the last bout.
+const cuesUnlocked=()=>profile.wins>=roster.length;
+const cuesOn=()=>cuesUnlocked()&&profile.cues!==false;
 function save(){try{localStorage.setItem('based-punch-out-v1',JSON.stringify(profile))}catch{$('#announcer').textContent='Saving is unavailable in this browser.'}}
 let movie=null;
 let screen='',rank=Math.min(roster.length-1,profile.wins),bout,beat=0,draft,paused=false,focus=0,ending=0;
@@ -62,6 +65,7 @@ function home(){
       ${btn('ladder',profile.wins===roster.length?'Replay career':profile.wins?'Continue career':'Start career','play','gold')}
       ${btn('locker','My fighter','person')}
       ${btn('guide','How to play','controls')}
+      ${cuesUnlocked()?btn('cues','Fight cues: '+(cuesOn()?'On':'Off'),cuesOn()?'check':'close'):''}
     </div>
   </section>
   <div class="poster"><img src="./assets/title.webp?v=0.9.0" width="1254" height="1254"
@@ -98,7 +102,7 @@ function locker(){
 function guide(){
   const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Copium punch at full meter'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
-    <p>Gloves up? Punch the body. Gloves low? Aim for the head. Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, alternate hands.</p>
+    <p>Gloves up? Punch the body. Gloves low? Aim for the head. ${cuesOn()?'Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, alternate hands.':'Watch the gloves and the wind-up. Finish all ten bouts to unlock on-screen fight cues.'}</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
     <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full Copium meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
@@ -150,9 +154,9 @@ function hud(){
   }
   [...$('#meter').children].forEach((e,i)=>e.classList.toggle('charged',i<b.charge));
   put('#powertext',b.charge===6?'MAX COPIUM':'');
-  let message='',sub='',type=b.state;
+  let message='',sub='',type=b.state,cue=false;
   if(b.state==='bell')message=b.left>.55?'READY':'FIGHT!';
-  if(b.state==='wind'){message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
+  if(b.state==='wind'){cue=true;message='SLIP '+b.cue;sub=b.special?b.foe.special:b.low?'Body shot':'Head shot'}
   if(b.state==='strike'&&b.signature){
     message=b.evaded?'DODGED':b.blocked?'BLOCKED':'HIT';
     sub=b.foe.special;
@@ -161,14 +165,15 @@ function hud(){
     message=b.evaded?'LOOKED AWAY':'SYMPATHY';
     sub=b.evaded?'Safe':'−'+b.foe.damage+' HP';
   }
-  if(b.opening==='both'){message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Copium punch ready':'Punch now'}
+  if(b.opening==='both'){cue=true;message=b.chain?'SWITCH HANDS':'COUNTER!';sub=b.charge===6?'Copium punch ready':'Punch now'}
   if(b.state==='guard'||b.state==='recover'){
     const touch=matchMedia('(pointer:coarse),(max-width:850px)').matches;
+    cue=true;
     if(b.opening){
       message=b.opening==='body'?'BODY OPEN':'HEAD OPEN';
       sub=touch?(b.opening==='body'?'Tap left or right':'Swipe up'):(b.opening==='body'?'J / K':'W + J / K');
     }else if(!b.hit){message='GUARD UP';type='covered'}
-    if(b.parry>0){message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
+    if(b.parry>0){cue=false;message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
   }
   if(b.foe.dialogue){
     const line=b.line;
@@ -178,13 +183,14 @@ function hud(){
       put('#line',line[3]);
     }
     if(b.state==='open'){
-      message='WIDE OPEN';
+      cue=true;message='WIDE OPEN';
       sub=matchMedia('(pointer:coarse),(max-width:850px)').matches?'Tap to punch':'J / K';
     }
     if(b.state==='end'&&b.win)message='WALKOUT';
   }
   if(b.state==='floor'){message=b.kd>=3?'TKO':'GET UP!';sub=b.kd>=3?'':('Tap punches · '+b.taps+' / '+b.kd*5)}
   if(b.state==='knockdown'){message='DOWN!';sub=String(1+Math.floor((5-b.left)*2))}
+  if(cue&&!cuesOn()&&!['floor','knockdown','end'].includes(b.state)){message='';sub=''}
   const banner=$('#banner');
   if(banner.dataset.key!==type+message+sub){
     banner.dataset.key=type+message+sub;banner.className=type;
@@ -259,6 +265,7 @@ function act(el){
     case 'home':home();break;
     case 'locker':locker();break;
     case 'guide':guide();break;
+    case 'cues':if(cuesUnlocked()){profile.cues=!cuesOn();save();home()}break;
     case 'ladder':rank=Math.min(roster.length-1,profile.wins);ladder();break;
     case 'choose':rank=+el.dataset.rank;ladder();break;
     case 'intro':beat=0;intro();break;
