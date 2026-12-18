@@ -22,14 +22,14 @@ export const roster = [
   [6,'Ringside','A contract slides under the ropes. It has a thumbnail and a shocked face.'],
   [1,'Paul','Before we touch gloves, this round is sponsored by\u2026'],
   [7,'Referee','I\u2019m skipping this ad in five. Four. Three.']]],
- [3,'Asmongold','Roach King','Rationalize','',0,0,1,[
-  [0,'Ringside','Asmongold has one question about tonight’s contract.'],
-  [2,'Asmongold','Hold on. How am I supposed to use a mouse with these on?'],
-  [1,'Your corner','His hands are down. Pick your shot.']],rationalize],
  [2,'Jshock','The Timekeeper','Shock O Clock','LRr',.78,1,1,[
   [0,'Jshock','Hold up. Can the camera see my wrist?'],
   [6,'Jshock','You know what time it is?'],
   [7,'Your corner','His jabs barely hurt. Take one hit from the cringe rays to unlock your punch.']]],
+ [3,'Asmongold','Roach King','Rationalize','',0,0,1,[
+  [0,'Ringside','Asmongold has one question about tonight’s contract.'],
+  [2,'Asmongold','Hold on. How am I supposed to use a mouse with these on?'],
+  [1,'Your corner','His hands are down. Pick your shot.']],rationalize],
  [4,'Hasan Piker','Terrorist Sympathizer','Dog Zap','LrRL+lR',.75,11,2,[
   [0,'Ringside','A golden retriever has taken the best seat in the house.'],
   [6,'Piker','Chat, why is the remote in my glove?'],
