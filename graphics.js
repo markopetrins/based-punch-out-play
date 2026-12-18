@@ -1,6 +1,6 @@
 import {injuryFrames,launchSheet} from './injuries.js?v=0.11.0';
-import {pivots,spriteBank} from './boxers.js?v=0.10.0';
-import {fighterMotion} from './motion.js?v=0.11.1';
+import {pivots,spriteBank} from './boxers.js?v=0.12.0';
+import {fighterMotion} from './motion.js?v=0.12.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image(),shock=new Image();
 shock.src='./assets/jshock.webp?v=0.10.1';
@@ -75,7 +75,7 @@ function effects(dt){
  });
 }
 function character(c,id,p,stage=0){
- const s=id<0?sprites.bank[p.id]:opponentFrame(p.id,stage,p.flip);
+ const s=id<0?sprites.playerFrame(p.id,stage):opponentFrame(p.id,stage,p.flip);
  if(!p.floorPose)sprites.legs(c,id,p);
  c.save();c.translate(p.x,p.y);if(p.flip)c.scale(-1,1);
  // Join the back-view shorts just beneath the belt, hiding the sheet cutoff.
@@ -222,6 +222,70 @@ function knockout(b){
   ctx.restore();
  }
 }
+// A cyan glint marks the short interrupt window on a normal wind-up.
+// The gold prayer-mat cue remains exclusive to Sneako's special.
+function timingFX(b,a,h){
+ // Mark the loaded shoulder on specials that lack the mat's gold fringe.
+ if(b.state==='wind'&&b.special&&!b.watch&&!a.matSide){
+  const side=b.fromLeft?-1:1;
+  const x=Math.round(a.x+side*21),y=Math.round(a.y-34);
+  for(let j=-1;j<=1;j++){
+   const length=(!j?6:4)+(reduced?0:Math.round(Math.sin(14*b.left)));
+   for(let k=0;k<length;k++){
+    ctx.fillStyle=k>length-3?'#ff5429':'#ffda52';
+    ctx.fillRect(x+side*(k+1),y+j*(3+Math.floor(k/2)),1.25,2);
+   }
+  }
+ }
+ if(b.canInterrupt){
+  const side=b.fromLeft?-1:1;
+  const x=Math.round(a.x+side*16),y=Math.round(a.y-25);
+  ctx.fillStyle='#102e69';ctx.fillRect(x-5,y-1,11,3);ctx.fillRect(x-1,y-5,3,11);
+  ctx.fillStyle='#31efff';ctx.fillRect(x-4,y,9,1);ctx.fillRect(x,y-4,1,9);
+  ctx.fillStyle='#eaffff';ctx.fillRect(x-1,y-1,3,3);
+ }
+ if(reduced)return;
+ if(b.perfect&&b.state==='strike'){
+  const dir=b.fromLeft?1:-1;
+  const u=1-b.left/b.duration;
+  ctx.save();
+  ctx.globalAlpha=1-u;
+  for(let i=0;i<7;i++){
+   ctx.fillStyle=i%2?'#efffff':'#45faff';
+   const w=6+(i*5)%13;
+   ctx.fillRect(Math.round(h.x-dir*(14+11*u+w/2)),Math.round(h.y-42+i*5),w,1);
+  }
+  ctx.restore();
+ }
+ if(b.fatigue&&!h.floorPose&&!h.force&&!b.win&&!b.swing&&!b.foe.dialogue){
+  for(let i=0;i<b.fatigue;i++){
+   const t=(b.elapsed*1.25+i*.33)%1;
+   if(t>.42)continue;
+   const x=Math.round(h.x+(i%2?-1:1)*(8+13*t));
+   const y=Math.round(h.y-40+60*t*t-6*t);
+   ctx.fillStyle='#49afe6';ctx.fillRect(x,y,1,2);
+   ctx.fillStyle='#dbfaff';ctx.fillRect(x,y,1,1);
+  }
+ }
+}
+function finishBurst(b){
+ if(reduced||b.state!=='knockdown')return;
+ const t=b.duration-b.left;
+ if(t>.58)return;
+ const tint=['#70efff','#ff6636',null,null,'#ff4a87','#fff494','#64ff94','#c2acff','#ff961c','#ffd436'][b.foe.id];
+ ctx.save();
+ ctx.globalAlpha=1-t/.58;
+ for(let i=0;i<18;i++){
+  const angle=i*Math.PI/9;
+  const radius=10+(1-(1-t/.58)**2)*(i%2?26:42);
+  for(let k=0;k<7;k++){
+   ctx.fillStyle=k<2?'#fffde7':tint;
+   const d=radius+k;
+   ctx.fillRect(Math.round(5+d*Math.cos(angle)),Math.round(37+d*Math.sin(angle)*.68),k>4?1:2,1);
+  }
+ }
+ ctx.restore();
+}
 export function paint(b,dt){
  const W=canvas.width,H=canvas.height;
  if(!W||!H)return;
@@ -250,11 +314,12 @@ export function paint(b,dt){
  // The last impact and falling items occupy the ring between the two boxers.
  const finalKO=!b.watch&&b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
  if(finalKO){
+   if(b.finishingBlow)finishBurst(b);
    knockout(b);
    effects(dt);
  }
  layer.resetTransform();layer.clearRect(0,0,hero.width,hero.height);layer.setTransform(4,0,0,4,63*4,-24*4);
- character(layer,-1,h);
+ character(layer,-1,h,b.fatigue);
  // Keep the player solid, except for the portion obscuring the rival.
  if(!a.hidden&&!finalKO&&!a.floorPose&&!h.floorPose&&h.force<.75&&!reduced){
    layer.globalCompositeOperation='destination-out';
@@ -267,6 +332,7 @@ export function paint(b,dt){
  }
  if(b.rays)cringeRays(b,a,h);
  ctx.drawImage(hero,-63,24,126,124);
+ timingFX(b,a,h);
  signatureFX(a,b);
  if(b.zap)dogZap(b);
  if(!finalKO)effects(dt);

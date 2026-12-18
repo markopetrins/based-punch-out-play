@@ -1,9 +1,9 @@
 import {gestures} from './gestures.js?v=0.9.0';
-import {storyFrame} from './motion.js?v=0.11.1';
+import {storyFrame} from './motion.js?v=0.12.0';
 import {roster,careerWins,expertStart} from './roster.js?v=0.11.1';
-import {Bout} from './bout.js?v=0.11.1';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.11.1';
-import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.10.0';
+import {Bout} from './bout.js?v=0.12.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.12.0';
+import {sound,crowd,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.12.0';
 import {endings,clock} from './endings.js?v=0.10.0';
 import {preloadFilm,drawFilm} from './film.js?v=0.11.0';
 
@@ -100,10 +100,11 @@ function locker(){
     ${btn('save','Save fighter','check','gold')}</div></div></section>`);
 }
 function guide(){
-  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck high shots and block body shots'],['L','Copium punch at full meter'],['Esc','Pause or resume']];
+  const rows=[['J / K','Left / right body punch'],['W + J / K','Head punches'],['A / D','Slip left / right'],['S','Duck or block ordinary punches'],['L','Copium punch at full meter'],['Esc','Pause or resume']];
   page('guide',`<section class="panel help">${close}<h2>How to play</h2>
-    <p>Gloves up? Punch the body. Gloves low? Aim for the head. ${cuesOn()?'Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, alternate hands.':'Watch the gloves and the wind-up. Finish all ten bouts to unlock on-screen fight cues.'}</p>
+    <p>Gloves up? Punch the body. Gloves low? Aim for the head. ${cuesOn()?'Hold the indicated direction through impact. Each punch has one cue. On <b>COUNTER</b>, take your shot.':'Watch the gloves and the wind-up. Finish all ten bouts to unlock on-screen fight cues.'}</p>
     ${rows.map(([key,t])=>`<div class="row"><kbd>${key}</kbd><span>${t}</span></div>`).join('')}
+    <p><b>Slip away from the gold sparks.</b> Specials beat your guard. A normal slip gives one reply after the combo. Slip just before impact for <b>PERFECT</b>, then punch twice with alternating hands. Punch on the cyan spark to interrupt. At <b>RUSH</b>, expect faster combos and feints.</p>
     <p><b>Touch</b> · Tap the left or right half to punch with that hand. Swipe up for the head, sideways to slip, or down to defend. Hold to stay covered. Tap the full Copium meter for a power punch.</p><p>Knocked down? Tap either side or press J and K repeatedly to get up.</p>${btn('home','Got it','check','gold')}</section>`);
 }
 let sceneTimer;
@@ -128,7 +129,7 @@ function fight(){
   preloadFilm(foe.id);songLoad(foe.id);
   paused=false;ending=0;clearFX();
   bout=new Bout(foe,(kind,damage)=>{
-    sound(kind);spark(kind,damage,bout);
+    sound(kind);crowd(kind,bout);spark(kind,damage,bout);
     if(kind==='victory'){profile.wins=Math.max(profile.wins,rank+1);save()}
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
@@ -151,7 +152,7 @@ function hud(){
   put('#timer',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
   for(const side of ['hp','rival']){
     $('#'+side).style.transform='scaleX('+b[side]/100+')';
-    put('#'+side+'kd','KD '+(side==='hp'?b.kd:b.downs));
+    put('#'+side+'kd','KD '+(side==='hp'?b.kd:b.downs)+(side==='rival'&&b.pressure?' · RUSH':''));
   }
   [...$('#meter').children].forEach((e,i)=>e.classList.toggle('charged',i<b.charge));
   put('#powertext',b.charge===6?'MAX COPIUM':'');
@@ -175,6 +176,13 @@ function hud(){
       sub=touch?(b.opening==='body'?'Tap left or right':'Swipe up'):(b.opening==='body'?'J / K':'W + J / K');
     }else if(!b.hit){message='GUARD UP';type='covered'}
     if(b.parry>0){cue=false;message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
+  }
+  if(b.perfect&&b.state==='strike'){
+    cue=false;type='open';message='PERFECT!';sub='Counter ready';
+  }
+  if(b.state==='open'&&(b.perfect||b.stopped)){
+    cue=false;type='open';message=b.chain?'SWITCH HANDS':'PERFECT!';
+    sub=b.stopped?'Intercepted':b.chain?'One more':'Two shots';
   }
   if(b.watch){
     // The lock is a fight rule, so it stays visible even with coaching disabled.
@@ -205,6 +213,9 @@ function hud(){
   }
   if(b.state==='floor'){message=b.kd>=3?'TKO':'GET UP!';sub=b.kd>=3?'':('Tap punches · '+b.taps+' / '+b.kd*5)}
   if(b.state==='knockdown'){message='DOWN!';sub=String(1+Math.floor((5-b.left)*2))}
+  if(b.finishingBlow&&b.state==='knockdown'){
+    message='K.O.!';sub='Copium finish';
+  }
   if(cue&&!cuesOn()&&!['floor','knockdown','end'].includes(b.state)){message='';sub=''}
   const banner=$('#banner');
   if(banner.dataset.key!==type+message+sub){
@@ -261,7 +272,7 @@ function result(){
   const final=bout.win&&rank===roster.length-1;
   $('#overlay').innerHTML=`<section class="panel compact">
     <em>${bout.reason} · Bout ${rank+1}</em><h2>${final?'Champion!':bout.win?'You win!':'Defeat'}</h2>
-    <p>${final?'All '+roster.length+' opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Watch for the slip cue and counter after the last punch.'}</p>
+    <p>${final?'All '+roster.length+' opponents defeated.':bout.win?'Next up · '+roster[rank+1].name:'Slip away from specials. Punch on the cyan spark to interrupt a wind-up.'}</p>
     ${bout.win?btn('advance',final?'Fight card':'Next opponent','play','gold'):btn('retry','Rematch','play','gold')}
     ${bout.win?btn('replay','Replay ending','play'):''}
     ${btn('home','Main menu')}</section>`;

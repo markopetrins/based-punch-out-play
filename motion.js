@@ -23,6 +23,12 @@ export const superFrame=(foe,phase)=>152+(foe-6)*4+phase;
 export function storyFrame(foe,pose){
  return foe>=6&&pose>=6?superFrame(foe,pose===6?1:3):14+foe*8+pose;
 }
+// Final Copium hits only. Horizontal travel, lift, time to land, rebound.
+// Every finish settles on the same floor frame as a standard knockout.
+const finishes={
+ 0:[-12,12,.87,4],1:[3,3,.55,2],5:[16,7,1.08,7],4:[-6,8,1.14,1],
+ 6:[1,15,1.2,5],7:[-15,4,.98,1],8:[11,9,.78,6],9:[-3,14,1.28,8]
+};
 export function fighterMotion(b,still=false){
  const tick=Math.floor(b.elapsed*60),foe=b.foe.id;
  const beat=still?0:Math.round(5*Math.sin(tick*Math.PI/(4*(5+foe%3))))/4;
@@ -87,8 +93,22 @@ export function fighterMotion(b,still=false){
    frame=fall>.58?5:fall>.14?4:3;
    a.x=round(5+fall*7+(final?Math.sin(fall*Math.PI)*5*(b.impactSide||1):0));
    a.y=round(66+fall*34-(final?Math.sin(fall*Math.PI)*5:0));
-   a.floor=101;a.flip=false;
+   if(final&&b.finishingBlow&&finishes[foe]){
+     const [travel,lift,duration,bounce]=finishes[foe];
+     const u=clip(time/duration),rebound=clip((time-duration)/.32);
+     a.x=round(5+travel*ease(u));
+     a.y=round(66+34*u*u-4*lift*u*(1-u)-bounce*4*rebound*(1-rebound));
+     frame=u<.32?3:u<.82?4:5;
+     // Keep the boots with the body until the seated pose takes over.
+     a.floor=a.y+35*(1-u*u);
+   }else a.floor=101;
+   a.flip=false;
    hx-=round(15*ease(time/.37));h.step=0;
+ }
+ if(!still&&b.fatigue&&!stagger&&!b.swing&&!playerDown&&!enemyDown&&Math.abs(slip)<.1){
+   const breath=(1-Math.cos(b.elapsed*(5+b.fatigue)))/2;
+   hy+=b.fatigue*(.6+breath);
+   if(b.fatigue===3&&breath>.76&&!duck&&b.blockDepth<.35)h.id=11;
  }
  if(playerDown||b.rise>0){
    const fall=b.rise>0?ease(b.rise/.38):b.state==='end'?1:ease(age/.42);
@@ -153,6 +173,12 @@ export function fighterMotion(b,still=false){
    const high=b.parry>0?b.blockHigh:closed?b.lastHigh!==false:b.opening==='body';
    a.id=guardFrame(foe,high,closed||b.parry>0);
    a.x+=round((left?1:-1)*b.parry*7);
+ }
+ // A shoulder twitch sells the fake without changing the actual cue.
+ if(wind&&b.feint&&!still&&!hurt){
+   const twitch=key(age,[0,0,.12,1,.24,0]);
+   a.y+=round(4*twitch);a.x+=round(sign*3*twitch);
+   if(twitch>.55&&!b.signature&&!b.zap){a.id=storyFrame(foe,1);a.flip=!!b.fromLeft}
  }
  h.x=round(hx);h.y=round(hy);h.floor=148;h.floorPose=h.id===12;
  return {a,h,target,incoming};

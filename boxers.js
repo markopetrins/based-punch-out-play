@@ -75,7 +75,34 @@ export function spriteBank(atlas,extra,shock){
   }));
  }
  tunban(suits.get(9));
+ // Shoulder centres in the back-view sheet. Apply the bruises only to
+ // skin pixels, keeping all custom glove and trunk colours intact.
+ const shoulder={
+  0:[110,104],1:[38,103],2:[135,116],3:[129,77],4:[120,96],5:[95,101],
+  6:[99,85],7:[94,88],8:[97,92],9:[39,140],10:[94,87],11:[144,65],
+  12:[162,53],13:[143,105],94:[51,100],95:[151,117],96:[136,114],
+  97:[145,113],98:[119,89],99:[61,89],100:[126,117],101:[80,164],
+  102:[124,90],103:[44,144]
+ };
+ const worn=new Map();
+ function playerFrame(id,stage){
+  if(!stage||!shoulder[id])return bank[id];
+  const key=id*4+stage;
+  if(!worn.has(key)){
+   const [cx,cy]=shoulder[id];
+   worn.set(key,recolour(bank[id],(d,i,r,g,b,x)=>{
+    if(r<93||g<50||r-g<25||g-b<8)return;
+    const dx=x-cx,dy=Math.floor(i/4/bank[id].width)-cy;
+    const r2=dx*dx+(dy+dx*.42)**2*1.75;
+    const tint=r2<38*stage ? .26+stage*.14 : r2<97*stage ? .13*stage : 0;
+    if(!tint)return;
+    d[i]=r*(1-.52*tint);d[i+1]=g*(1-.79*tint);d[i+2]=b*(1-.32*tint)+30*tint;
+   }));
+  }
+  return worn.get(key);
+ }
  function dress({gloves,trunks}){
+  worn.clear();
   const glove=rgb(gloves),short=rgb(trunks);
   for(const id of [...Array.from({length:14},(_,i)=>i),...Array.from({length:8},(_,i)=>94+i),102,103,108,109,110,111]){
    bank[id]=recolour(source[id],(d,i,r,g,b,x,y)=>{
@@ -100,5 +127,5 @@ export function spriteBank(atlas,extra,shock){
   ctx.drawImage(s,Math.round((p.x-width*anchor)*4)/4,p.y-overlap,
     Math.round(width*4)/4,Math.max(10,p.floor-p.y+overlap));
  }
- return {bank,dress,legs};
+ return {bank,dress,legs,playerFrame};
 }

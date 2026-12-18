@@ -1,21 +1,34 @@
 import {expertStart} from './roster.js?v=0.11.1';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 const bars=[100,62,43]; // Opening health and the two possible recoveries.
+// Late-fight strings use the same grammar as the opening pattern. A plus
+// joins two blows. F/f delays the release without reversing the warning.
+const pressureStrings={
+  0:'L+rRfL+lR',1:'r+LFl+R+lr',5:'R+l+RfL+r',
+  4:'l+Rr+LF+l+R',6:'r+F+Ll+R+f',7:'F+l+Rf+r+L',
+  8:'r+L+fR+l+F+l',9:'l+F+R+fr+L+l+R'
+};
 export class Bout {
   constructor(foe, event=()=>{}) {
     this.foe=foe; this.emit=event;
     this.watch=foe.special==='Shock O Clock';this.rayHit=false;
     this.hp=100; this.rival=bars[0];
+    this.limit=2;
     this.totalHP=bars.slice(0,foe.lives).reduce((a,b)=>a+b,0);
     this.damageDealt=0; this.charge=0; this.time=180;
     this.kd=0; this.downs=0; this.pattern=0; this.moves=0; this.elapsed=0;
     this.hurt=0; this.hit=0; this.swing=0; this.chain=0; this.slip=0; this.crouch=0;
     this.blockHigh=false;this.impactSide=1; this.freeze=0; this.blockDepth=0; this.parry=0;
     this.sympathy=0; this.finishTime=0; this.rise=0;
+    this.sequence=foe.pattern;this.pressure=false;
+    this.perfect=false;this.slow=0;this.counter=null;this.interrupt=false;
+    this.reached=false;this.stopped=false;this.lateSlip=false;this.returnShot=false;
+    this.playerDamage=0;this.finishingBlow=false;
     this.keys=new Set(); this.start('bell',1.35);
   }
   start(state,duration){
     this.state=state; this.left=this.duration=duration;
+    if(state==='open')this.chain=0;
   }
   get injuryStage(){
     if(!this.damageDealt)return 0;
@@ -27,6 +40,11 @@ export class Bout {
     const actual=Math.min(this.rival,damage);
     this.damageDealt+=actual;
     this.rival-=actual;
+  }
+  get fatigue(){return Math.min(3,Math.floor(this.playerDamage/30))}
+  get canInterrupt(){
+    return this.state==='wind'&&!this.special&&!this.watch&&!this.swing&&!this.hurt&&!this.reached&&
+      this.left>=.105&&this.left<=.255;
   }
   get cue(){return this.fromLeft?'RIGHT':'LEFT'}
   get weak(){return (this.pattern+this.foe.id)%2?'head':'body'}
@@ -49,13 +67,22 @@ export class Bout {
   }
   get zap(){return this.foe.special==='Dog Zap'&&this.special&&['wind','strike'].includes(this.state)}
   get signature(){return this.foe.id>=expertStart&&this.special&&(this.state==='wind'||this.state==='strike')}
-  get chained(){return this.foe.pattern[this.pattern]==='+'}
+  get chained(){return this.sequence[this.pattern]==='+'}
   press(key){
     if(this.keys.has(key)||this.state==='talk'||this.state==='walkout')return;
     this.keys.add(key);
+    // Only the first lateral commitment in a wind-up can score a perfect slip.
+    if(this.state==='wind'&&(key==='left'||key==='right')&&!this.attempt){
+      this.attempt=key;
+      this.lateSlip=this.left<=.14&&key===this.cue.toLowerCase();
+    }
     if(!['jab','cross','power'].includes(key))return;
     if(this.state==='floor'){
       if(key!=='power')this.taps++;
+      return;
+    }
+    if(this.perfect&&this.state==='strike'){
+      if(key!=='power'||this.charge===6)this.counter??={key,high:this.keys.has('high')};
       return;
     }
     if(this.watch&&!this.opening){
@@ -70,6 +97,8 @@ export class Bout {
   punch(key,high){
     const power=key==='power';
     if(power&&this.charge<6)return;
+    this.interrupt=!power&&this.canInterrupt;
+    if(this.state==='wind')this.reached=true;
     this.high=high||power;
     this.arm=key; this.swing=this.swingTime=power?.44:.25;
     this.pending=true;
@@ -89,11 +118,20 @@ export class Bout {
       return;
     }
     let damage=0;
-    if(this.opening==='both'){
-      damage=power?46:this.high?15:12;
-      if(this.chain&&this.arm!==this.lastArm)damage+=6;
+    const intercept=this.interrupt&&this.state==='wind'&&!this.special&&this.left>0;
+    if(intercept){
+      this.breakCombo();
+      this.limit=2;this.start('open',.66);this.chain=1;this.lastArm=this.arm;
+      this.interrupt=false;this.stopped=true;
+      damage=15;
+      this.emit('counter');
+    }else if(this.opening==='both'){
+      const repeat=this.chain&&this.arm===this.lastArm;
+      if(!repeat)damage=power?38:this.high?12:10;
+      if(!repeat&&this.chain)damage+=4;
       this.lastArm=this.arm;
-      if(power||++this.chain>=2)this.start('recover',.48);
+      this.chain++;
+      if(power||this.chain>=this.limit)this.start('recover',.30);
     } else if(this.opening&&(power||this.opening===(this.high?'head':'body'))){
       damage=power?30:7;this.chipped=true;
     }
@@ -102,10 +140,12 @@ export class Bout {
       this.emit('block',0);return;
     }
     this.parry=0;this.damageOpponent(damage);
+    this.finishingBlow=power&&!this.rival&&this.downs+1===this.foe.lives;
     this.hit=this.hitTime=power?.36:.18;
     this.impactSide=this.arm==='jab'?1:-1; this.lastHigh=this.high;
     this.freeze=power?6/60:2/60;
     if(!power)this.charge=Math.min(6,this.charge+1);
+    if(this.finishingBlow)this.freeze=.165;
     this.emit(power?'smash':'punch',damage);
     if(this.foe.dialogue){
       this.keys.clear();
@@ -113,7 +153,12 @@ export class Bout {
       this.start('talk',this.foe.dialogue.at(-1)[0]);
     }else if(!this.rival)this.fall(false);
   }
+  breakCombo(){
+    // Skip only the unthrown remainder of this combination.
+    while(this.chained)this.pattern+=2;
+  }
   fall(us){
+    this.breakCombo();this.slow=0;this.perfect=false;this.counter=null;
     this.hit=this.hurt=0;this.pending=false;
     if(us)this.swing=0;
     this.taps=0;
@@ -125,11 +170,17 @@ export class Bout {
     this.win=win;this.reason=reason;this.start('end',0);this.emit(win?'victory':'loss');
   }
   guard(t){
-    this.start('guard',t);this.chipped=false;this.parry=0;this.chain=0;
+    this.perfect=this.stopped=false;
+    this.start('guard',this.pressure?t*.76:t);this.chipped=false;this.parry=0;this.chain=0;
   }
   wind(){
-    if(this.pattern>=this.foe.pattern.length)this.pattern=0;
-    const move=this.foe.pattern[this.pattern++];
+    this.attempt=null;this.reached=false;this.lateSlip=this.perfect=this.stopped=false;
+    if(!this.pressure&&this.state!=='strike'&&this.damageDealt>=this.totalHP*.45&&pressureStrings[this.foe.id]){
+      this.pressure=true;this.sequence=pressureStrings[this.foe.id];this.pattern=0;
+      this.emit('pressure');
+    }
+    if(this.pattern>=this.sequence.length)this.pattern=0;
+    const move=this.sequence[this.pattern++];
     const previousSide=this.fromLeft;
     const startsLeft='LlF'.includes(move);
     this.low='lr'.includes(move);
@@ -145,6 +196,7 @@ export class Bout {
     // Reserve enough time to read the prop.
     if(this.foe.id>=expertStart&&this.special)wind+=.36;
     if(this.foe.special==='Dog Zap'&&this.special)wind+=.42;
+    if(this.pressure&&!this.special)wind=Math.max(.48,wind*.83);
     if(this.watch&&this.special)wind=1.65;
     // A new punch in a combo can switch sides. Allow time to reverse.
     if(this.state==='strike'&&this.fromLeft!==previousSide)wind=Math.max(.8,wind);
@@ -158,26 +210,37 @@ export class Bout {
       this.start('strike',.42);
       if(this.evaded){this.emit('miss');return}
       const loss=Math.min(12,this.hp);
-      this.hp-=loss;this.rayHit=true;this.hurt=.29;this.blocked=false;
+      this.hp-=loss;this.playerDamage+=loss;this.rayHit=true;this.hurt=.29;this.blocked=false;
       this.emit('cringe',loss);
       if(!this.hp)this.fall(true);
       return;
     }
     this.start('strike',this.zap ? .65 : this.signature ? .34 : .23);
     const free=this.swing<=0;
-    this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
-      (!this.zap&&!this.low&&this.keys.has('defend')));
-    if(this.evaded){this.emit('miss');return}
+    this.blocked=false;
+    const slip=free&&this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right');
+    const cover=free&&!this.special&&this.keys.has('defend');
+    this.evaded=slip||(cover&&!this.low);
+    this.returnShot=slip;
+    if(this.evaded){
+      if(slip&&this.lateSlip&&!this.watch){
+        this.perfect=true;this.slow=.42;
+        this.breakCombo();
+        this.emit('perfect');
+      }else this.emit('miss');
+      return;
+    }
     if(this.zap){
       // Sympathy bypasses gloves. No contact, recoil, hit stop or lost stars.
       const loss=Math.min(this.hp,this.foe.damage);
-      this.hp-=loss;this.sympathy=.65;
+      this.hp-=loss;this.playerDamage+=loss;this.sympathy=.65;
       this.emit('sympathy',loss);
       if(!this.hp)this.fall(true);
       return;
     }
-    const blocked=free&&this.keys.has('defend');
+    const blocked=cover;
     const damage=blocked?Math.min(3,this.foe.damage):this.foe.damage+(this.special?6:0);
+    this.playerDamage+=Math.min(this.hp,damage);
     this.hp=Math.max(0,this.hp-damage);
     this.blocked=blocked;
     this.pending=false; this.swing=0; this.freeze=blocked?1/60:3/60;
@@ -189,6 +252,10 @@ export class Bout {
   step(dt){
     if(this.state==='end'){this.finishTime+=dt;return}
     if(this.freeze>1e-6){this.freeze-=dt;return}
+    if(this.slow>0){
+      const portion=Math.min(dt,this.slow);
+      this.slow-=portion;dt-=portion*.55;
+    }
     this.sympathy=Math.max(0,this.sympathy-dt);
     this.rise=Math.max(0,this.rise-dt);
     this.parry=Math.max(0,this.parry-dt);
@@ -205,7 +272,8 @@ export class Bout {
     this.hurt=Math.max(0,this.hurt-dt);
     this.swing=Math.max(0,this.swing-dt);
     const motion=!scripted&&!onMat&&!this.swing&&!this.hurt;
-    const target=motion?Number(this.keys.has('right'))-Number(this.keys.has('left')):0;
+    const target=this.perfect&&this.state==='strike'?(this.fromLeft?1:-1):
+      motion?Number(this.keys.has('right'))-Number(this.keys.has('left')):0;
     this.slip+=(target-this.slip)*(1-Math.exp(-dt*19));
     this.crouch+=(Number(motion&&this.keys.has('defend')&&!(this.low&&['wind','strike'].includes(this.state)))-this.crouch)*(1-Math.exp(-dt*22));
     if(!onMat&&this.pending&&this.swingTime-this.swing+1e-6>=(this.arm==='power'?10:5)/60)this.land();
@@ -244,10 +312,17 @@ export class Bout {
         }
         else if(this.watch)this.guard(.68);
         else if(this.chained){this.pattern++;this.wind()}
-        else if(this.evaded){this.start('open',1.16-this.foe.id*.032);this.chain=0}
+        else if(this.returnShot){
+          this.limit=this.perfect?2:1;
+          this.start('open',this.perfect ? .92 : this.pressure ? .42 : .56);
+          if(this.counter){
+            this.punch(this.counter.key,this.counter.high);
+            this.counter=null;
+          }
+        }
         else this.start('recover',.39);
         break;
-      case 'open':case 'recover':this.guard(.95-this.foe.id*.04);break;
+      case 'open':case 'recover':this.guard(.78-this.foe.id*.033);break;
     }
   }
 }

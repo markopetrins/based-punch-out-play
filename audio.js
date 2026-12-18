@@ -14,8 +14,41 @@ function note(hz,to,dur,level,type='sine',delay=0){
   gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.001,t+dur);
   osc.connect(gain);gain.connect(bus);osc.start(t);osc.stop(t+dur);
 }
+// Filtered noise and a pair of pitched distant voices make a short crowd swell.
+let noise;
+function cheer(level,seconds){
+ if(!ctx||ctx.state!=='running'||!bus.gain.value)return;
+ if(!noise){
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+  const d=noise.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }
+ const source=ctx.createBufferSource(),band=ctx.createBiquadFilter(),gain=ctx.createGain();
+ const t=ctx.currentTime;
+ source.buffer=noise;
+ band.type='bandpass';band.Q.value=1.4;
+ band.frequency.setValueAtTime(460,t);
+ band.frequency.linearRampToValueAtTime(1100,t+.13);
+ band.frequency.linearRampToValueAtTime(590,t+seconds);
+ gain.gain.setValueAtTime(.001,t);
+ gain.gain.linearRampToValueAtTime(level,t+.125);
+ gain.gain.exponentialRampToValueAtTime(.001,t+seconds);
+ source.connect(band);band.connect(gain);gain.connect(bus);
+ source.start(t);source.stop(t+seconds);
+ note(385,548,seconds*.63,level*.052,'triangle',.1);
+ note(517,609,seconds*.7,level*.042,'triangle',.15);
+}
+export function crowd(kind,b){
+ if(kind==='down')cheer(.76,1.95);
+ else if(kind==='perfect'||kind==='counter')cheer(.37,.82);
+ else if(kind==='smash'||kind==='punch'&&b.chain>=2)cheer(.51,1.1);
+ else if((kind==='hurt'||kind==='punch')&&Math.min(b.hp,b.rival)<=22)cheer(.32,.85);
+}
 export function sound(kind){
   switch(kind){
+    case 'perfect':note(1040,1560,.25,.31);note(1560,2080,.32,.29,'sine',.08);break;
+    case 'counter':note(430,160,.18,.4,'square');break;
+    case 'pressure':note(112,72,.32,.38,'triangle');note(112,72,.3,.38,'triangle',.14);break;
     case 'select':note(440,880,.11,.25,'square');break;
     case 'cringe':note(1860,100,.35,.19,'sawtooth');note(845,60,.45,.24,'triangle');break;
     case 'sympathy':note(1100,120,.17,.2,'sawtooth');note(350,185,.32,.3,'square',.12);break;
