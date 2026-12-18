@@ -1,11 +1,11 @@
 import {gestures} from './gestures.js?v=0.9.0';
-import {storyFrame} from './motion.js?v=0.9.0';
-import {roster,careerWins,expertStart} from './roster.js?v=0.9.1';
-import {Bout} from './bout.js?v=0.9.1';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.9.0';
-import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.9.4';
-import {endings,clock} from './endings.js?v=0.9.3';
-import {preloadFilm,drawFilm} from './film.js?v=0.9.3';
+import {storyFrame} from './motion.js?v=0.10.0';
+import {roster,careerWins,expertStart} from './roster.js?v=0.10.0';
+import {Bout} from './bout.js?v=0.10.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.10.0';
+import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.10.0';
+import {endings,clock} from './endings.js?v=0.10.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.10.0';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');
@@ -174,6 +174,20 @@ function hud(){
       sub=touch?(b.opening==='body'?'Tap left or right':'Swipe up'):(b.opening==='body'?'J / K':'W + J / K');
     }else if(!b.hit){message='GUARD UP';type='covered'}
     if(b.parry>0){cue=false;message='BLOCKED';type='covered';sub=b.opening?b.opening+' open':''}
+  }
+  if(b.watch){
+    // The lock is a fight rule, so it stays visible even with coaching disabled.
+    if(b.rays){
+      cue=false;type='strike';
+      message=b.state==='wind'?b.foe.special:b.evaded?'DODGED':'CRINGE!';
+      sub=b.state==='wind'?'Cringe rays':b.evaded?'Still locked':'−12 HP';
+    }else if(b.state==='launch'){
+      message='K.O.!';sub='Out of the ring';
+    }else if(b.opening){
+      cue=false;message='UNLOCKED';sub='One punch';
+    }else if(['guard','recover'].includes(b.state)){
+      cue=false;message='LOCKED';sub='Take a ray hit';
+    }
   }
   if(b.foe.dialogue){
     const line=b.line;
@@ -347,7 +361,7 @@ function loop(ms){
     acc+=dt;
     while(acc>=1/120){touchInput.step(1/120);bout.step(1/120);acc-=1/120}
     hud();paint(bout,dt);
-    if(bout.state==='end'&&ending<1.1){ending+=dt;if(ending>=1.1){if(bout.win)showMovie(result);else result()}}
+    if(bout.state==='end'&&ending<1.1){ending+=dt;if(ending>=(bout.watch && bout.win ? .04 : 1.1)){if(bout.win)showMovie(result);else result()}}
   }
   if(movie)playMovie(dt);
   requestAnimationFrame(loop);

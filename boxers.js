@@ -4,7 +4,7 @@ export const pivots=[...baseAnchors,...anchors];
 
 // Front-facing leg variant, shorts colour, waistband width in texture pixels.
 export const cast=[
- [0,'#fdf4ef',87],[3,'#edf3ff',97],[2,'#159955',88],
+ [0,'#fdf4ef',87],[3,'#edf3ff',97],[0,'#272339',96],
  [0,'#292639',85],[0,'#d32242',90],[3,'#f9f4e8',87],
  [0,'#1c9b54',94],[0,'#353046',87],
  [3,'#3747b5',84],[1,'#ce2236',85]
@@ -48,8 +48,16 @@ function tunban(canvas){
   }
  }
 }
-export function spriteBank(atlas,extra){
+export function spriteBank(atlas,extra,shock){
  const source=frames.map(f=>crop(atlas,f)),bank=source.concat(poses.map(f=>crop(extra,f)));
+ // The third fight has its own sheet. Keep the existing pose IDs and waist anchors.
+ const waist=[113,142,115,112,119,127,93,96,114,114,106,111];
+ waist.forEach((cx,i)=>{
+  const id=i<8?30+i:120+i-8;
+  const base=[215,212,215,214,211,210,211,210,209,206,210,208][i];
+  bank[id]=crop(shock,[i%4*224,Math.floor(i/4)*224,224,base]);
+  pivots[id]=cx;
+ });
  const front=cast.map(([leg,hex])=>{
   const colour=rgb(hex);
   return recolour(source[104+leg],(d,i,r,g,b,x,y)=>{

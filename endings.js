@@ -9,9 +9,12 @@ export const endings=[
  ['Last word',5.6,[
   [0,'Strickland','Real quick, let me explain what happened.'],
   [2.6,'Timekeeper','That mic’s been off since round one.']]],
- ['Appearance fee',5.6,[
-  [0,'Ringside','Mayweather opens his loser’s purse.'],
-  [2.3,'Mayweather','You want a rematch? I take direct deposit.']]],
+ ['Special delivery',9,[
+  [0,'Ringside','Jshock has left the building.'],
+  [2.25,'Cuffem','Chat, hold on. Y’all hear that?'],
+  [3.75,'Ringside','He’s entered another one.'],
+  [5.5,'Cuffem','you good my gangsta'],
+  [7.6,'Jshock','…my watch.']]],
  ['Back on stream',12,[
   [0,'Asmongold','“Bro, you didn’t even fight.” Yeah. I know.'],
   [2.7,'Asmongold','Chat, what’s it called? An appearance fee.'],
@@ -56,7 +59,7 @@ export const endings=[
 // One-shot sound events. The playback clock consumes each cue only once.
 const cues=[
  [[2.2,'shutter'],[3.35,'shutter']],[[1.3,'mic'],[2.6,'mute']],
- [[1.4,'cash'],[2.4,'cash'],[3.4,'cash']],[[.15,'message'],[5.95,'click'],[7.25,'cash'],[11.5,'click']],
+ [[.05,'flight'],[2.25,'message'],[3.75,'crash'],[4.35,'splat'],[7.65,'click']],[[.15,'message'],[5.95,'click'],[7.25,'cash'],[11.5,'click']],
  [[.4,'radio'],[2.2,'run'],[4.4,'run'],[6.6,'chime'],[8.7,'jet'],[streamCut,'click'],[streamCut+1.375,'laugh']],
  [[1,'cash'],[2.4,'mute']],
  [[1.9,'puff'],[3.6,'rise'],[8.5,'club'],[9.7,'club'],[10.9,'club']],

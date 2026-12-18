@@ -28,7 +28,7 @@ export function fighterMotion(b,still=false){
  const beat=still?0:Math.round(5*Math.sin(tick*Math.PI/(4*(5+foe%3))))/4;
  const sign=b.fromLeft?-1:1;
  const wind=b.state==='wind',strike=b.state==='strike',age=b.duration-b.left;
- const enemyDown=b.state==='knockdown'||b.state==='end'&&b.win&&!b.foe.dialogue;
+ const enemyDown=b.state==='knockdown'||b.state==='end'&&b.win&&!b.foe.dialogue&&!b.watch;
  const playerDown=b.state==='floor'||b.state==='end'&&!b.win&&b.hp===0;
  const a={},h={};
  // Readable anticipation, quick extension, two held contact poses, recovery.
@@ -113,6 +113,16 @@ export function fighterMotion(b,still=false){
      a.floorPose=true;a.y=a.floor;
    }
    a.hidden=b.state==='end'&&b.win;
+ }else if(b.watch&&(b.state==='launch'||b.state==='end'&&b.win)){
+   a.hidden=b.state==='end';
+   a.flip=false;a.force=0;
+   if(age>=.12){
+     a.flight=clip((age-.12)/.91);
+     a.floorPose=true;
+   }
+ }else if(b.rays){
+   a.id=storyFrame(foe,strike||b.left<.55?7:6);
+   a.x=5;a.y=66+beat;a.floor=101;a.force=0;a.flip=false;
  }else if(b.zap){
    a.id=storyFrame(foe,strike||b.left<.19?7:6);
    a.x=5;a.y=66+beat;a.floor=101;a.flip=false;a.force=0;

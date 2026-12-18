@@ -1,8 +1,9 @@
-import {expertStart} from './roster.js?v=0.9.1';
+import {expertStart} from './roster.js?v=0.10.0';
 // All times are seconds. The browser drives the simulation in fixed 1/120s steps.
 export class Bout {
   constructor(foe, event=()=>{}) {
     this.foe=foe; this.emit=event;
+    this.watch=foe.special==='Shock O Clock';this.rayHit=false;
     this.hp=100; this.rival=100; this.charge=0; this.time=180;
     this.kd=0; this.downs=0; this.pattern=0; this.moves=0; this.elapsed=0;
     this.hurt=0; this.hit=0; this.swing=0; this.chain=0; this.slip=0; this.crouch=0;
@@ -16,7 +17,9 @@ export class Bout {
   get cue(){return this.fromLeft?'RIGHT':'LEFT'}
   get weak(){return (this.pattern+this.foe.id)%2?'head':'body'}
   // Shared by collision, pose selection and the HUD.
+  get rays(){return this.watch&&this.special&&(this.state==='wind'||this.state==='strike')}
   get opening(){
+    if(this.watch)return this.rayHit&&this.state==='open'?'both':null;
     if(this.state==='open')return 'both';
     if(this.state==='guard'&&!this.chipped)return this.weak;
     return null;
@@ -41,10 +44,19 @@ export class Bout {
       if(key!=='power')this.taps++;
       return;
     }
+    if(this.watch&&!this.opening){
+      // Remember the first tap during the ray recoil only. Pre-impact swings never queue.
+      if(this.rayHit&&this.state==='strike'&&key!=='power')
+        this.finisher??={key,high:this.keys.has('high')};
+      return;
+    }
     if(!['guard','wind','open','recover'].includes(this.state)||this.hurt>0||this.swing>0)return;
+    this.punch(key,this.keys.has('high'));
+  }
+  punch(key,high){
     const power=key==='power';
     if(power&&this.charge<6)return;
-    this.high=this.keys.has('high')||power;
+    this.high=high||power;
     this.arm=key; this.swing=this.swingTime=power?.44:.25;
     this.pending=true;
     if(power)this.charge=0;
@@ -54,6 +66,14 @@ export class Bout {
   land(){
     this.pending=false;
     const power=this.arm==='power';
+    if(this.watch){
+      if(!this.opening)return;
+      this.rival=0;this.downs=1;this.keys.clear();
+      this.lastHigh=this.high;this.hit=this.hitTime=.16;this.freeze=.1;
+      this.start('launch',1.03);
+      this.emit('smash',100);
+      return;
+    }
     let damage=0;
     if(this.opening==='both'){
       damage=power?46:this.high?15:12;
@@ -111,12 +131,24 @@ export class Bout {
     // Reserve enough time to read the prop.
     if(this.foe.id>=expertStart&&this.special)wind+=.36;
     if(this.foe.special==='Dog Zap'&&this.special)wind+=.42;
+    if(this.watch&&this.special)wind=1.65;
     // A new punch in a combo can switch sides. Allow time to reverse.
     if(this.state==='strike'&&this.fromLeft!==previousSide)wind=Math.max(.8,wind);
     this.start('wind',wind);
     this.emit('warn');
   }
   strike(){
+    if(this.watch&&this.special){
+      // A slip can avoid the light. Covering up cannot. A clean hit breaks the lock.
+      this.evaded=this.keys.has('left')!==this.keys.has('right');
+      this.start('strike',.42);
+      if(this.evaded){this.emit('miss');return}
+      const loss=Math.min(12,this.hp);
+      this.hp-=loss;this.rayHit=true;this.hurt=.29;this.blocked=false;
+      this.emit('cringe',loss);
+      if(!this.hp)this.fall(true);
+      return;
+    }
     this.start('strike',this.zap ? .65 : this.signature ? .34 : .23);
     const free=this.swing<=0;
     this.evaded=free&&((this.keys.has(this.cue.toLowerCase())&&!this.keys.has(this.fromLeft?'left':'right'))||
@@ -131,7 +163,7 @@ export class Bout {
       return;
     }
     const blocked=free&&this.keys.has('defend');
-    const damage=blocked?3:this.foe.damage+(this.special?6:0);
+    const damage=blocked?Math.min(3,this.foe.damage):this.foe.damage+(this.special?6:0);
     this.hp=Math.max(0,this.hp-damage);
     this.blocked=blocked;
     this.pending=false; this.swing=0; this.freeze=blocked?1/60:3/60;
@@ -150,7 +182,7 @@ export class Bout {
     this.elapsed+=dt;
     this.left-=dt;
     const onMat=this.state==='floor'||this.state==='knockdown';
-    const scripted=this.state==='talk'||this.state==='walkout';
+    const scripted=this.state==='talk'||this.state==='walkout'||this.state==='launch';
     if(!onMat&&!scripted&&this.state!=='bell'){
       this.time=Math.max(0,this.time-dt);
       if(!this.time)return this.end(false,'Time expired');
@@ -166,7 +198,10 @@ export class Bout {
     if(this.state==='floor'){
       if(this.kd>=3&&this.left<=3.6)return this.end(false,'TKO');
       if(this.kd<3&&this.left<=3.9&&this.taps>=this.kd*5){
-        this.rise=.38;this.hp=this.kd===1?67:42;this.guard(1.1);this.emit('bell');
+        this.rise=.38;this.hp=this.kd===1?67:42;
+        if(this.rayHit)this.start('open',this.time);
+        else this.guard(1.1);
+        this.emit('bell');
       } else if(this.left<=0)this.end(false,'Knockout');
       return;
     }
@@ -182,12 +217,19 @@ export class Bout {
         if(this.foe.dialogue)this.start('open',this.time);
         else this.guard(1.16);
         this.emit('bell');break;
+      case 'launch':this.end(true,'Knockout');break;
       case 'talk':this.leaveRing();break;
       case 'walkout':this.end(true,'Walkout');break;
       case 'guard':this.wind();break;
       case 'wind':this.strike();break;
       case 'strike':
-        if(this.chained){this.pattern++;this.wind()}
+        if(this.rayHit){
+          this.special=false;this.start('open',this.time);
+          if(this.finisher)this.punch(this.finisher.key,this.finisher.high);
+          this.finisher=null;
+        }
+        else if(this.watch)this.guard(.68);
+        else if(this.chained){this.pattern++;this.wind()}
         else if(this.evaded){this.start('open',1.16-this.foe.id*.032);this.chain=0}
         else this.start('recover',.39);
         break;

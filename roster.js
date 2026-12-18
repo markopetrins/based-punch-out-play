@@ -17,10 +17,10 @@ export const roster = [
   [6,'Ringside','Sean has requested a microphone instead of a mouthguard.'],
   [0,'Strickland','Real quick, before we start, I have a couple of thoughts.'],
   [2,'Timekeeper','That was the longest three minutes of my life. Round one starts now.']]],
- ['Floyd Mayweather','Golddigger','Check Hook Blitz','RrL+Rr',.76,11,1,[
-  [0,'Ringside','Tonight\u2019s purse includes a small fee for every punch that misses.'],
-  [6,'Mayweather','I take cash, card, and desperate swings.'],
-  [1,'Your corner','Aim carefully. We parked in a paid lot.']]],
+ ['Jshock','The Timekeeper','Shock O Clock','LRr',.78,1,1,[
+  [0,'Jshock','Hold up. Can the camera see my wrist?'],
+  [6,'Jshock','You know what time it is?'],
+  [7,'Your corner','His jabs barely hurt. Take one hit from the cringe rays to unlock your punch.']]],
  ['Asmongold','Roach King','Rationalize','',0,0,1,[
   [0,'Ringside','Asmongold has one question about tonight’s contract.'],
   [2,'Asmongold','Hold on. How am I supposed to use a mouse with these on?'],

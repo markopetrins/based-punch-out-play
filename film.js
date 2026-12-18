@@ -1,16 +1,18 @@
+import {delivery} from './shock.js?v=0.10.0';
 import {reel} from './reel.js?v=0.9.0';
-import {streamCut} from './endings.js?v=0.9.3';
+import {streamCut} from './endings.js?v=0.10.0';
 const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  const version=name==='stream'?'0.9.2':'0.9.0';
+  const version=['jshock','cuffem'].includes(name)?'0.10.0':name==='stream'?'0.9.2':'0.9.0';
   img.src='./assets/'+name+'.webp?v='+version;
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
  return loaded.get(name);
 }
 export function preloadFilm(id){
+ if(id===2)return Promise.all([texture('jshock'),texture('cuffem')]).catch(()=>null);
  if(id===3)return texture('stream').then(stream=>[stream]).catch(()=>null);
  return Promise.all([
   texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,
@@ -28,6 +30,7 @@ const {round,sin,cos,PI}=Math;
 // The canvas is a 640 × 360 stage. All actors are grounded at the feet.
 // Pose changes use hand-timed sprite cells. Camera cuts separate locations.
 export function drawFilm(c,images,id,t){
+ if(id===2)return delivery(c,images,t);
  if(id===3)return streamScene(c,images[0],t);
  const [actors,arena,locations,rescue,stream]=images;
  if(id===4 && t>=streamCut && stream)return reaction(c,stream,t-streamCut);
@@ -81,14 +84,6 @@ export function drawFilm(c,images,id,t){
   if(t>=2.6){
    box(88,104,134,39,'#d52e4b');text('MUTED',155,132,16,'white');
    for(let i=0;i<3;i++)if(t>3+i*.35)box(435+i*18,105,9,9,'white');
-  }
- }else if(id===2){
-  sprite(t<1.45?52:53,320,feet,t<1.45?208:254+bob);
-  if(t>=1.45)for(let i=0;i<45;i++){
-   const a=t-1.45-i*.045;
-   if(a<0)continue;
-   const x=(67*i+sin(a*5+i)*32)%640,y=((165+i%7*10)*a)%399-24;
-   box(x,y,31,15,'#07513d');box(x+2,y+2,27,11,'#91ef95');box(x+12,y+3,7,9,'#1a895f');
   }
  }else if(id===4){
   // The escort crosses the ring, tunnel and finally the runway.

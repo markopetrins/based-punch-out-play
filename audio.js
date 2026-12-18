@@ -17,6 +17,7 @@ function note(hz,to,dur,level,type='sine',delay=0){
 export function sound(kind){
   switch(kind){
     case 'select':note(440,880,.11,.25,'square');break;
+    case 'cringe':note(1860,100,.35,.19,'sawtooth');note(845,60,.45,.24,'triangle');break;
     case 'sympathy':note(1100,120,.17,.2,'sawtooth');note(350,185,.32,.3,'square',.12);break;
     case 'warn':note(370,600,.14,.16,'square');break;
     case 'swing':case 'miss':note(290,49,.13,.18,'sawtooth');break;
@@ -34,6 +35,10 @@ export function sound(kind){
 export function filmSound(cue){
  const chirp=(a,b,d=.12,v=.13,w='triangle',delay=0)=>note(a,b,d,v,w,delay);
  switch(cue){
+  case 'flight':chirp(215,1800,.62,.15,'sawtooth');chirp(1600,80,1.4,.15,'triangle',.55);break;
+  case 'crash':
+   chirp(168,28,.54,.72,'triangle');chirp(348,44,.31,.35,'sawtooth');
+   [1220,716,493,285,829,414].forEach((n,i)=>chirp(n,n*.26,.13,.12,'square',i*.09));break;
   case 'shutter':chirp(1600,160,.06,.12,'square');chirp(840,100,.08,.1,'square',.08);break;
   case 'mic':chirp(810,1220,.24,.09);break;
   case 'mute':chirp(480,55,.32,.18,'square');break;

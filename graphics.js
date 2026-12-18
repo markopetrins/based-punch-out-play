@@ -1,11 +1,12 @@
-import {pivots,spriteBank} from './boxers.js?v=0.9.0';
-import {fighterMotion} from './motion.js?v=0.9.0';
+import {pivots,spriteBank} from './boxers.js?v=0.10.0';
+import {fighterMotion} from './motion.js?v=0.10.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const atlas=new Image(),extra=new Image();
+const atlas=new Image(),extra=new Image(),shock=new Image();
+shock.src='./assets/jshock.webp?v=0.10.0';
 extra.src='./assets/defense.png?v=0.9.0';
 atlas.src='./assets/fighters-hd.png?v=0.9.0';
 let sprites;
-export const ready=Promise.all([atlas.decode(),extra.decode()]).then(()=>{sprites=spriteBank(atlas,extra)});
+export const ready=Promise.all([atlas.decode(),extra.decode(),shock.decode()]).then(()=>{sprites=spriteBank(atlas,extra,shock)});
 export function dress(colors){sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
@@ -32,8 +33,8 @@ function fit(){
 new ResizeObserver(fit).observe(canvas);
 let fx=[],shake=0;
 export function spark(type,damage,b){
- if(!['punch','smash','hurt','block'].includes(type))return;
- const hit=type==='hurt'||(type==='block'&&damage);
+ if(!['punch','smash','hurt','block','cringe'].includes(type))return;
+ const hit=type==='cringe'||type==='hurt'||(type==='block'&&damage);
  const frame=fighterMotion(b,reduced);
  const [x,y]=hit?frame.incoming:frame.target;
  shake=reduced?0:type==='smash'?3:type==='block'?0:1.5;
@@ -204,7 +205,9 @@ export function paint(b,dt){
    a.floor+=Math.max(0,travel-.72)*27;
    a.y=a.floor-(reduced?0:Math.abs(Math.sin(a.walk*2.8*7*Math.PI/2))*1.35);
  }
- if(!a.hidden){
+ if(a.flight!==undefined){
+   launch(a.flight,W/zoom,H/zoom);
+ }else if(!a.hidden){
    ctx.fillStyle='#11134885';
    for(let i=-3;i<=3;i++){
      const w=(a.walk!==undefined?12:a.floorPose?31:23)-i*i;
@@ -213,7 +216,7 @@ export function paint(b,dt){
    character(ctx,b.foe.id,a);
  }
  // The last impact and falling items occupy the ring between the two boxers.
- const finalKO=b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
+ const finalKO=!b.watch&&b.downs>=b.foe.lives&&(b.state==='knockdown'||b.state==='end'&&b.win);
  if(finalKO){
    knockout(b);
    effects(dt);
@@ -230,8 +233,49 @@ export function paint(b,dt){
    layer.restore();
    layer.globalAlpha=1;layer.globalCompositeOperation='source-over';
  }
+ if(b.rays)cringeRays(b,a,h);
  ctx.drawImage(hero,-63,24,126,124);
  signatureFX(a,b);
  if(b.zap)dogZap(b);
  if(!finalKO)effects(dt);
+}
+
+// The glint in poses 6 and 7 sits just above his left cuff.
+function cringeRays(b,a,h){
+ const t=b.state==='wind'?-b.left:b.duration-b.left;
+ const x=a.x+9,y=a.y-19;
+ const reach=Math.max(0,Math.min(1,1+t/.38));
+ const dx=-16-x,dy=h.y-42-y;
+ const dot=(x,y,size,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),size,size)};
+ if(t<-.8)return;
+ ctx.save();
+ ctx.globalAlpha=t>0?Math.min(1,b.left*4):1;
+ for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4+(reduced?0:t*3);
+   for(let j=2;j<=8;j++)dot(x+j*Math.cos(angle),y+j*Math.sin(angle),j<5?2:1,j<5?'#fffef3':'#ffca18');
+ }
+ for(const side of [-1,0,1]){
+   for(let k=1;k<=reach*64;k++){
+     const u=k/64;
+     const wave=reduced?0:Math.sin(u*19-t*26)*1.9;
+     const spread=side*8*Math.sin(u*Math.PI);
+     const px=x+u*dx+wave+spread,py=y+u*dy+spread*.7;
+     dot(px-1,py-1,3,side?'#ca1bfb':'#ff9411');
+     dot(px,py,1.5,side?'#ffd8ff':'#fffbc0');
+   }
+ }
+ ctx.restore();
+}
+function launch(progress,width,height){
+ const p=reduced?Math.floor(progress*3)/2:progress;
+ const x=5+p*(width*.52+28),y=58-p*(height*.11)-13*4*p*(1-p);
+ const size=84-48*Math.min(1,p);
+ if(!reduced){
+  for(let i=0;i<9;i++){
+   const tail=(i*7+Math.floor(progress*55))%25;
+   ctx.fillStyle=i%2?'#fffcca':'#ffb511';
+   ctx.fillRect(Math.round(x-size*.36-tail),Math.round(y+(i-4)*3),4+tail*.5,1);
+  }
+ }
+ ctx.drawImage(shock,0,672,224,224,Math.round(x-size/2),Math.round(y-size/2),size,size);
 }
