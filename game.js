@@ -1,7 +1,7 @@
 import {gestures} from './gestures.js?v=0.9.0';
 import {storyFrame} from './motion.js?v=0.10.0';
-import {roster,careerWins,expertStart} from './roster.js?v=0.10.0';
-import {Bout} from './bout.js?v=0.10.0';
+import {roster,careerWins,expertStart} from './roster.js?v=0.10.2';
+import {Bout} from './bout.js?v=0.10.2';
 import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.10.1';
 import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.10.0';
 import {endings,clock} from './endings.js?v=0.10.0';
@@ -78,10 +78,10 @@ function home(){
 }
 function ladder(){
   const f=roster[rank];
-  const displayed=roster.map((r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':''}">${foePic(i)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?icon('check'):''}</button>`).join('');
+  const displayed=roster.map((r,i)=>`<button data-go="choose" data-rank="${i}" class="slot ${i===rank?'selected':''}" ${i>profile.wins?'disabled':''} aria-pressed="${i===rank}" aria-label="Bout ${i+1} ${r.name} ${i>profile.wins?'locked':''}">${foePic(r.id)}<small>${String(i+1).padStart(2,'0')}</small>${i>profile.wins?icon('lock'):i<profile.wins?icon('check'):''}</button>`).join('');
   page('ladder',`<div class="panel roster">${close}
     <div class="rosterHead"><h2>Fight card</h2><em>${profile.wins} / ${roster.length} beaten</em></div>
-    <div class="match"><div class="spot">${foePic(rank)}</div>
+    <div class="match"><div class="spot">${foePic(f.id)}</div>
     <div><em>${rank<expertStart?'Champions & contenders':'Expert circuit'} · ${String(rank+1).padStart(2,'0')}</em>
     <h3>${f.name}</h3><p>“${f.title}”</p><div class="move">Special &nbsp; <b>${f.special}</b></div>
     ${btn('intro',rank<profile.wins?'Rematch':'Enter ring','play','gold')}
@@ -110,33 +110,34 @@ let sceneTimer;
 function intro(){
   const f=roster[rank], [pose,who,line]=f.story[beat];
   page('intro',`<section class="scene"><div class="strap">PARODY &nbsp; / &nbsp; BOUT ${rank+1}</div><h2>${f.name}</h2>
-    <div class="actor pose${pose}">${foePic(rank,pose)}</div>
+    <div class="actor pose${pose}">${foePic(f.id,pose)}</div>
     <div class="speech"><em>${who}</em><p>${line}</p>
     <div class="dialogActions"><button data-go="start" class="skip">Skip intro</button>${btn(beat<2?'next':'start',beat<2?'Next':'Fight','play','gold')}</div></div>
     </section>`);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const start=performance.now(),actor=$('.actor canvas');
     function animate(now){
-      portrait(actor,storyFrame(rank,pose),(now-start)/1000);
+      portrait(actor,storyFrame(f.id,pose),(now-start)/1000);
       sceneTimer=requestAnimationFrame(animate);
     }
     sceneTimer=requestAnimationFrame(animate);
   }
 }
 function fight(){
-  preloadFilm(rank);songLoad(rank);
+  const foe=roster[rank];
+  preloadFilm(foe.id);songLoad(foe.id);
   paused=false;ending=0;clearFX();
-  bout=new Bout(roster[rank],(kind,damage)=>{
+  bout=new Bout(foe,(kind,damage)=>{
     sound(kind);spark(kind,damage,bout);
     if(kind==='victory'){profile.wins=Math.max(profile.wins,rank+1);save()}
   });
   const fighter=(name,id)=>`<div class="fighter ${id}"><strong>${esc(name)}</strong><div class="track"><i id="${id}"></i></div><small id="${id}kd"></small></div>`;
-  page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(roster[rank].name,'rival')}</div>
+  page('fight',`<div class="hud">${fighter(profile.name,'hp')}<div class="clock"><span id="timer">3:00</span><small>Bout ${rank+1}</small></div>${fighter(foe.name,'rival')}</div>
     <button class="power" data-go="power" aria-label="Copium meter. Throw a Copium punch when full"><img src="./assets/copium.png" alt="" width="72" height="68"><span class="copiumBody"><small>Copium</small><span id="meter">${'<i></i>'.repeat(6)}</span></span><strong id="powertext"></strong></button>
     <div id="banner" role="status"></div>
     <div class="fightKeys"><span><kbd>A D</kbd> SLIP</span><span><kbd>S</kbd> DUCK / BLOCK</span><span><kbd>W</kbd> HIGH</span><span><kbd>J K</kbd> PUNCH</span><span><kbd>L</kbd> COPIUM</span></div>
     <div class="touchTips"><span>Tap to punch</span><span>↑ Head</span><span>↔ Slip</span><span>Hold to guard</span></div>
-    ${roster[rank].dialogue?`<aside id="argument" hidden>
+    ${foe.dialogue?`<aside id="argument" hidden>
       <div role="status" aria-atomic="true"><em id="speaker"></em><p id="line"></p></div>
       <button class="skip" data-go="skip-talk">Skip talk ▶</button>
     </aside>`:''}
@@ -217,20 +218,21 @@ function pause(){
   $('#overlay').innerHTML=paused?`<section class="panel compact"><h2>Paused</h2>${btn('pause','Resume','play','gold')}${btn('retry','Restart bout')}${btn('home','Main menu')}</section>`:'';
 }
 function showMovie(finish){
- const {title}=endings[rank];
+ const {id,name}=roster[rank];
+ const {title}=endings[id];
  page('outro',`<section class="reel">
    <header><div>FICTIONAL PARODY · BOUT ${String(rank+1).padStart(2,'0')}</div>
    <h2>${title}</h2></header>
-   <div class="film"><canvas width="640" height="360" aria-label="${roster[rank].name} ending"></canvas>
+   <div class="film"><canvas width="640" height="360" aria-label="${name} ending"></canvas>
    <div class="filmTrack"><i></i></div></div>
    <div class="subtitles" role="status"><em>Ringside</em><p>After the bell…</p></div>
    <footer><button data-go="toggle-film">Pause</button><button data-go="skip-film">Skip scene ▶</button></footer>
  </section>`);
- const m=movie={finish,paused:false,index:-1,ctx:$('.film canvas').getContext('2d'),
-   advance:clock(rank,matchMedia('(prefers-reduced-motion: reduce)').matches)};
- preloadFilm(rank).then(images=>{
+ const m=movie={id,finish,paused:false,index:-1,ctx:$('.film canvas').getContext('2d'),
+   advance:clock(id,matchMedia('(prefers-reduced-motion: reduce)').matches)};
+ preloadFilm(id).then(images=>{
    if(movie!==m)return;
-   if(images){m.images=images;songPlay(rank)}
+   if(images){m.images=images;songPlay(id)}
    else finish();
  });
 }
@@ -244,7 +246,7 @@ function playMovie(dt){
  if(!m.images||m.paused||document.hidden)return;
  const state=m.advance(dt);
  if(state.done){m.finish();return}
- if(state.changed)drawFilm(m.ctx,m.images,rank,state.frame);
+ if(state.changed)drawFilm(m.ctx,m.images,m.id,state.frame);
  if(state.index!==m.index){
    m.index=state.index;
    $('.subtitles em').textContent=state.speaker;

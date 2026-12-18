@@ -1,4 +1,4 @@
-// Bout three. The room and the skyline share a 1280 x 680 sheet with four webcam poses.
+// Jshock’s ending. The room and the skyline share a 1280 x 680 sheet with four webcam poses.
 export function delivery(c,[fighter,studio],t){
  c.imageSmoothingEnabled=false;
  const box=(x,y,w,h,col)=>{

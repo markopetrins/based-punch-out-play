@@ -2,7 +2,7 @@
 
 **[▶ Play Chud Punch Out!!](https://markopetrins.github.io/based-punch-out-play/)**
 
-Win six bouts to unlock the four opponents in the Expert Circuit. Each bout has a fictional parody intro, a signature move and a replayable ending. In bout three, take one hit from Jshock’s Shock O Clock rays to unlock your finishing punch. In bout four, land one punch to trigger Asmongold’s Rationalize walkout and post-fight stream.
+Win six bouts to unlock the four opponents in the Expert Circuit. Each bout has a fictional parody intro, a signature move and a replayable ending. Jake Paul is third. In bout four, land one punch to trigger Asmongold’s Rationalize walkout and post-fight stream. In bout five, take one hit from Jshock’s Shock O Clock rays to unlock your finishing punch. Hasan Piker closes the first circuit in bout six.
 
 | Action | Keyboard | Phone |
 | --- | --- | --- |

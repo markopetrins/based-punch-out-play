@@ -50,7 +50,7 @@ function tunban(canvas){
 }
 export function spriteBank(atlas,extra,shock){
  const source=frames.map(f=>crop(atlas,f)),bank=source.concat(poses.map(f=>crop(extra,f)));
- // The third fight has its own sheet. Keep the existing pose IDs and waist anchors.
+ // Jshock has its own sheet. Keep the existing pose IDs and waist anchors.
  const waist=[113,142,115,112,119,127,93,96,114,114,106,111];
  waist.forEach((cx,i)=>{
   const id=i<8?30+i:120+i-8;
