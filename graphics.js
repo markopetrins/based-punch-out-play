@@ -1,13 +1,14 @@
-import {injuryFrames,launchSheet} from './injuries.js?v=0.11.0';
-import {pivots,spriteBank} from './boxers.js?v=0.12.0';
+import {injuryFrames,launchSheet} from './injuries.js?v=0.12.1';
+import {pivots,spriteBank} from './boxers.js?v=0.12.1';
 import {fighterMotion} from './motion.js?v=0.12.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const atlas=new Image(),extra=new Image(),shock=new Image();
+const atlas=new Image(),extra=new Image(),shock=new Image(),clavicular=new Image();
+clavicular.src='./assets/clavicular.webp?v=0.12.1';
 shock.src='./assets/jshock.webp?v=0.10.1';
 extra.src='./assets/defense.png?v=0.9.0';
 atlas.src='./assets/fighters-hd.png?v=0.9.0';
 let sprites,opponentFrame;
-export const ready=Promise.all([atlas.decode(),extra.decode(),shock.decode()]).then(()=>{sprites=spriteBank(atlas,extra,shock);opponentFrame=injuryFrames(sprites.bank)});
+export const ready=Promise.all([atlas.decode(),extra.decode(),shock.decode(),clavicular.decode()]).then(()=>{sprites=spriteBank(atlas,extra,shock,clavicular);opponentFrame=injuryFrames(sprites.bank)});
 export function dress(colors){sprites.dress(colors)}
 export function portrait(canvas,id,t=0){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;

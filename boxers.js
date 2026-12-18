@@ -48,7 +48,18 @@ function tunban(canvas){
   }
  }
 }
-export function spriteBank(atlas,extra,shock){
+// Clavicular's redraw keeps the animation IDs and the original texture sizes.
+// Each pair gives the pose ID and its local waistband centre (mat centre for 67).
+export const clavicularPoses=[
+ [62,93],[63,85],[64,84],[65,97],
+ [66,89],[67,98],[68,114],[69,102],
+ [136,95],[137,66],[138,81],[139,73],
+ [152,94],[153,117],[154,108],[155,115]
+].map(([id,waist],i)=>{
+ const [,,w,h]=id<frames.length?frames[id]:poses[id-frames.length];
+ return {id,waist,rect:[i%4*240+Math.floor((240-w)/2),Math.floor(i/4)*208+Math.floor((208-h)/2),w,h]};
+});
+export function spriteBank(atlas,extra,shock,clavicular){
  const source=frames.map(f=>crop(atlas,f)),bank=source.concat(poses.map(f=>crop(extra,f)));
  // Jshock has its own sheet. Keep the existing pose IDs and waist anchors.
  const waist=[113,142,115,112,119,127,93,96,114,114,106,111];
@@ -58,6 +69,10 @@ export function spriteBank(atlas,extra,shock){
   bank[id]=crop(shock,[i%4*224,Math.floor(i/4)*224,224,base]);
   pivots[id]=cx;
  });
+ for(const {id,waist,rect} of clavicularPoses){
+  bank[id]=crop(clavicular,rect);
+  pivots[id]=waist;
+ }
  const front=cast.map(([leg,hex])=>{
   const colour=rgb(hex);
   return recolour(source[104+leg],(d,i,r,g,b,x,y)=>{
