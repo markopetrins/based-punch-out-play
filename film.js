@@ -1,12 +1,13 @@
 import {launchSheet} from './injuries.js?v=0.12.1';
 import {delivery} from './shock.js?v=0.10.0';
+import {rescueReel} from './rescue.js?v=0.12.2';
 import {reel} from './reel.js?v=0.9.0';
 import {streamCut} from './endings.js?v=0.10.0';
 const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  const version=name==='jshock'?'0.10.1':name==='cuffem'?'0.10.0':name==='stream'?'0.9.2':'0.9.0';
+  const version=name==='rescue'?'0.12.2':name==='jshock'?'0.10.1':name==='cuffem'?'0.10.0':name==='stream'?'0.9.2':'0.9.0';
   img.src='./assets/'+name+'.webp?v='+version;
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
@@ -16,8 +17,8 @@ export function preloadFilm(id){
  if(id===2)return Promise.all([texture('jshock').then(launchSheet),texture('cuffem')]).catch(()=>null);
  if(id===3)return texture('stream').then(stream=>[stream]).catch(()=>null);
  return Promise.all([
-  texture('actors'),texture('arena'),id>=6||id===4?texture('locations'):null,
-  id===6?texture('rescue'):null,id===4?texture('stream').catch(()=>null):null
+  texture(id===6?'rescue':'actors'),texture('arena'),id>=6||id===4?texture('locations'):null,
+  id===4?texture('stream').catch(()=>null):null
  ])
    .catch(()=>null);
 }
@@ -33,7 +34,8 @@ const {round,sin,cos,PI}=Math;
 export function drawFilm(c,images,id,t){
  if(id===2)return delivery(c,images,t);
  if(id===3)return streamScene(c,images[0],t);
- const [actors,arena,locations,rescue,stream]=images;
+ const [actors,arena,locations,stream]=images;
+ const frames=id===6?rescueReel:reel;
  if(id===4 && t>=streamCut && stream)return reaction(c,stream,t-streamCut);
  c.imageSmoothingEnabled=false;
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))};
@@ -47,7 +49,7 @@ export function drawFilm(c,images,id,t){
   else c.drawImage(locations,n%2*640+4,Math.floor(n/2)*360+4,632,352,0,0,640,360);
  }
  function sprite(index,x,y,h,shadow=true){
-  const r=reel[index],w=round(r[2]*h/r[3]);
+  const r=frames[index],w=round(r[2]*h/r[3]);
   x=round(x);y=round(y);
   if(shadow){
    const d=w*.43;
@@ -116,7 +118,7 @@ export function drawFilm(c,images,id,t){
   }
  }else if(id===6){
   if(t<3.6){
-   if(t>=1.72&&t<2.78)c.drawImage(rescue,0,0,640,360);
+   if(t>=1.72&&t<2.78)c.drawImage(actors,0,0,640,360,0,0,640,360);
    else{
     const pose=t<.88?32:t<1.72?33:35;
     sprite(pose,320,feet,pose===35?239:250);
