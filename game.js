@@ -2,10 +2,10 @@ import {gestures} from './gestures.js?v=0.9.0';
 import {storyFrame} from './motion.js?v=0.10.0';
 import {roster,careerWins,expertStart} from './roster.js?v=0.10.0';
 import {Bout} from './bout.js?v=0.10.0';
-import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.10.0';
+import {portrait,dress,ready,paint,spark,clearFX} from './graphics.js?v=0.10.1';
 import {sound,audioOn,filmSound,songLoad,songPlay,songPause,songStop} from './audio.js?v=0.10.0';
 import {endings,clock} from './endings.js?v=0.10.0';
-import {preloadFilm,drawFilm} from './film.js?v=0.10.0';
+import {preloadFilm,drawFilm} from './film.js?v=0.10.1';
 
 const $=s=>document.querySelector(s);
 const game=$('#game'),main=$('#main');

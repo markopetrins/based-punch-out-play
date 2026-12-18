@@ -2,7 +2,7 @@ import {pivots,spriteBank} from './boxers.js?v=0.10.0';
 import {fighterMotion} from './motion.js?v=0.10.0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const atlas=new Image(),extra=new Image(),shock=new Image();
-shock.src='./assets/jshock.webp?v=0.10.0';
+shock.src='./assets/jshock.webp?v=0.10.1';
 extra.src='./assets/defense.png?v=0.9.0';
 atlas.src='./assets/fighters-hd.png?v=0.9.0';
 let sprites;

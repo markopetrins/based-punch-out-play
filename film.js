@@ -5,7 +5,7 @@ const loaded=new Map();
 function texture(name){
  if(!loaded.has(name)){
   const img=new Image();
-  const version=['jshock','cuffem'].includes(name)?'0.10.0':name==='stream'?'0.9.2':'0.9.0';
+  const version=name==='jshock'?'0.10.1':name==='cuffem'?'0.10.0':name==='stream'?'0.9.2':'0.9.0';
   img.src='./assets/'+name+'.webp?v='+version;
   loaded.set(name,img.decode().then(()=>img).catch(err=>{loaded.delete(name);throw err}));
  }
